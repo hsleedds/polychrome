@@ -352,7 +352,29 @@ function renderCamSlot(c, root) {
     f.loading = "lazy";
     f.referrerPolicy = "strict-origin-when-cross-origin";
     box.replaceChildren(f);
+    watchPlayer(f, box);
   });
+  // 방송이 끝났거나 막힌 영상이면 유튜브 오류 화면 대신 안내 + 원래 페이지 (HS 2026-11-29)
+  function watchPlayer(f, box) {
+    let ok = false, done = false;
+    const fail = () => {
+      if (done || ok) return; done = true; removeEventListener("message", onMsg);
+      const page = box.closest("li.cam")?.querySelector("a.cam-link")?.href;
+      box.innerHTML = `<div class="cam-off"><p>${esc(t("aurora.cams.offline"))}</p>${page ? `<a href="${esc(page)}" target="_blank" rel="noopener">${esc(t("aurora.cams.openPage"))} ↗</a>` : ""}</div>`;
+    };
+    const onMsg = (e) => {
+      if (e.source !== f.contentWindow) return;
+      let d; try { d = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+      if (!d || !d.event) return;
+      if (d.event === "onError") fail();
+      else if (d.event === "infoDelivery" && d.info && (d.info.playerState === 1 || d.info.playerState === 3)) ok = true;
+      else if (d.event === "onStateChange" && (d.info === 1 || d.info === 3)) ok = true;
+    };
+    addEventListener("message", onMsg);
+    f.addEventListener("load", () => { try { f.contentWindow.postMessage(JSON.stringify({ event: "listening", id: 1, channel: "widget" }), "*"); } catch { /* */ } });
+    // 생중계가 없는 채널은 오류 신호 없이 「볼 수 없음」만 뜨기도 해서, 일정 시간 재생이 시작되지 않으면 안내로 바꿈
+    setTimeout(() => { if (!ok) fail(); }, 15000);
+  }
   return slot;
 }
 

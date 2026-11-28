@@ -526,6 +526,8 @@
  "sil.buildings": "주변 건물",
  "sil.bldPending": "건물 자료 준비 중",
  "aurora.cams.title": "실시간 카메라",
+ "aurora.cams.offline": "지금 이 카메라는 방송 중이 아니에요",
+ "aurora.cams.openPage": "원래 페이지에서 보기",
  "aurora.cams.bright": "지금 {city} 밝은 시간이라 카메라에 오로라가 안 보일 수 있어요 (현지 {time})",
  "aurora.cams.local": "{city} 현지 시각 {time}",
  "aurora.cams.tap": "탭하면 YouTube로 재생 (데이터 사용)",

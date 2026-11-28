@@ -46,7 +46,8 @@ const ID_RE = /^[A-Za-z0-9_-]{6,40}$/;
 /** 탭한 뒤 넣을 iframe 주소 (youtube-nocookie, 음소거 자동재생, iPhone 인라인 재생) */
 export function embedUrl(cam) {
   if (!canEmbed(cam)) return null;
-  const q = "autoplay=1&mute=1&playsinline=1&rel=0";
+  const origin = typeof location !== "undefined" && /^https?:/.test(location.origin) ? `&enablejsapi=1&origin=${encodeURIComponent(location.origin)}` : "";
+  const q = "autoplay=1&mute=1&playsinline=1&rel=0" + origin;
   const { channelId, videoId } = cam.youtube;
   if (channelId && ID_RE.test(channelId)) return `${NOCOOKIE}live_stream?channel=${encodeURIComponent(channelId)}&${q}`;
   if (videoId && ID_RE.test(videoId)) return `${NOCOOKIE}${encodeURIComponent(videoId)}?${q}`;

@@ -538,6 +538,8 @@
  "sil.buildings": "Nearby buildings",
  "sil.bldPending": "Building data coming soon",
  "aurora.cams.title": "Live cameras",
+ "aurora.cams.offline": "This camera isn't streaming right now",
+ "aurora.cams.openPage": "Open the original page",
  "aurora.cams.bright": "It's still light in {city}, so the cameras may not show aurora (local {time})",
  "aurora.cams.local": "Local time in {city}: {time}",
  "aurora.cams.tap": "Tap to play on YouTube (uses data)",
