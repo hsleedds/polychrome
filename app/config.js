@@ -12,6 +12,7 @@ export const DEFAULT_FLAGS = Object.freeze({
   gps_public: false,  // 「내 위치」 전체 공개 (위치기반서비스 신고 후)
   radar: false,
   aurora_alert: false,
+  aurora_cams: true,  // 오로라 도시 「실시간 카메라」 카드 (data/aurora-cams.json, 탭해야 YouTube 로드)
   aurora_seen: false, // 「봤다/못 봤다」 버튼
   places: false,
   tides: false,

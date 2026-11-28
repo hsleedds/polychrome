@@ -6,6 +6,7 @@ import { t, cityName, lang } from "../i18n.js";
 import { esc, header, toast, actionSheet } from "./dom.js";
 import { asPublishedNote, srcName } from "./weather.js";
 import { icon } from "../icons.js";
+import { loadAuroraCams, camsForCity, canEmbed, embedUrl } from "../aurora-cams.js";
 
 const H = 36e5;
 
@@ -274,6 +275,10 @@ export async function renderAuroraDetail(root, ctx, id) {
   if (!c) { root.innerHTML = header(t("shoot.aurora"), { backLabel: t("back") }) + `<p class="pad muted">${esc(t("error.noCity"))}</p>`; return; }
   root.innerHTML = header(cityName(c), { backLabel: t("back") }) + `<div class="pad"><div class="au-days seg" role="group" aria-label="${esc(t("aurora.night.pick"))}"></div><div class="au-detail"><div class="spin" aria-hidden="true"></div></div></div>`;
   const body = root.querySelector(".au-detail"), daysEl = root.querySelector(".au-days");
+  // 실시간 카메라 — 예보 성공 여부와 상관없이 따로 그린다 (예보가 그려지면 타일 뒤로 옮김)
+  const camSlot = flag("aurora_cams") ? renderCamSlot(c, root) : null;
+  if (camSlot) body.after(camSlot);
+  const placeCams = () => { const tl = body.querySelector(".tiles"); if (camSlot && tl) tl.after(camSlot); };
   const day = Math.max(0, Math.min(4, +(ctx.auroraDay?.[c.id] ?? 0) || 0));
   let n;
   try { n = await auroraNight(c, day); } catch (e) { console.warn(e); body.innerHTML = `<p>${esc(t("error.weather"))}</p>`; return; }
@@ -290,6 +295,7 @@ export async function renderAuroraDetail(root, ctx, id) {
   const alertBtn = flag("aurora_alert") ? `<button class="btn ghost" data-act="alert">${icon("bell", { cls: "sm" })} ${esc(t("aurora.alert"))}</button>` : "";
   if (!ownForecast()) {
     body.innerHTML = detailRaw(n, c, kpTxt, alertBtn) + limitNote;
+    placeCams();
     body.querySelector("[data-act=alert]")?.addEventListener("click", () => toast(t("aurora.alertSoon")));
     return;
   }
@@ -318,5 +324,66 @@ export async function renderAuroraDetail(root, ctx, id) {
     </section>
     ${alertBtn}
     <p class="muted tiny">${esc(t("aurora.sources"))}${n.ovTime ? " · OVATION " + esc(String(n.ovTime).replace("T", " ").slice(0, 16)) + " UTC" : ""}</p>`;
+  placeCams();
   body.querySelector("[data-act=alert]")?.addEventListener("click", () => toast(t("aurora.alertSoon")));
+}
+
+/* ---------- 실시간 카메라 ---------- */
+/** 카드 자리(div)를 바로 만들고, 카메라 목록은 data/aurora-cams.json을 읽은 뒤 채운다. 실패하면 조용히 숨김. */
+function renderCamSlot(c, root) {
+  const slot = document.createElement("div");
+  slot.className = "au-cams-slot";
+  slot.hidden = true;
+  loadAuroraCams().then((cams) => {
+    if (!root.isConnected) return;
+    const list = camsForCity(cams, c);
+    slot.innerHTML = camCardHTML(c, list);
+    slot.hidden = false;
+  }).catch(() => { /* 조용히 */ });
+  slot.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-cam-play]"); if (!b) return;
+    const box = b.closest(".cam-frame"); const src = box?.dataset.src; if (!src) return;
+    const f = document.createElement("iframe");
+    f.src = src;
+    f.title = b.dataset.title || t("aurora.cams.title");
+    f.allow = "autoplay; encrypted-media; picture-in-picture";
+    f.setAttribute("allowfullscreen", "");
+    f.setAttribute("playsinline", "");
+    f.loading = "lazy";
+    f.referrerPolicy = "strict-origin-when-cross-origin";
+    box.replaceChildren(f);
+  });
+  return slot;
+}
+
+function camCardHTML(c, list) {
+  const title = `<h3 class="card-h">${icon("aurora", { cls: "sm" })} ${esc(t("aurora.cams.title"))}</h3>`;
+  if (!list.length) return `<section class="card au-cams">${title}<p class="muted tiny">${esc(t("aurora.cams.none"))}</p></section>`;
+  const now = new Date();
+  let alt = null;
+  try { alt = sunPos(now, c.lat, c.lon).alt; } catch { /* */ }
+  // 한국어 조사: 받침 있으면 「은」, 없으면 「는」 (영어는 그대로)
+  const withTopic = (n) => { if (lang() !== "ko") return n; const ch = n.charCodeAt(n.length - 1); if (ch < 0xac00 || ch > 0xd7a3) return n + "은(는)"; return n + ((ch - 0xac00) % 28 ? "은" : "는"); };
+  const time = clockAt(now, c.tz);
+  const timeNote = alt != null && alt > -6
+    ? `<p class="notice tiny">${esc(t("aurora.cams.bright", { city: withTopic(cityName(c)), time }))}</p>`
+    : `<p class="muted tiny">${esc(t("aurora.cams.local", { city: cityName(c), time }))}</p>`;
+  const L = lang() === "ko" ? "ko" : "en";
+  const rows = list.map(({ cam, km }) => {
+    const name = cam.name?.[L] || cam.name?.en || cam.id;
+    const dist = km >= 1 ? ` · ${esc(t("aurora.cams.km", { km: Math.round(km) }))}` : "";
+    const page = /^https:\/\//.test(cam.pageUrl || "") ? cam.pageUrl : null;
+    const src = canEmbed(cam) ? embedUrl(cam) : null;
+    const meta = `<span class="cam-meta"><b>${esc(name)}</b><small class="muted">${esc(cam.operator || "")}${dist}</small></span>`;
+    if (src) {
+      return `<li class="cam cam-yt">
+        <div class="cam-frame" data-src="${esc(src)}"><button type="button" class="cam-play" data-cam-play data-title="${esc(name)}" aria-label="${esc(t("aurora.cams.playA11y", { name }))}">
+          <span class="cam-pbtn" aria-hidden="true">▶</span><small>${esc(t("aurora.cams.tap"))}</small></button></div>
+        <div class="cam-row">${meta}${page ? `<a class="cam-link" href="${esc(page)}" target="_blank" rel="noopener noreferrer">${esc(t("aurora.cams.source"))}</a>` : ""}</div></li>`;
+    }
+    return `<li class="cam cam-ln"><div class="cam-row">${meta}${page ? `<a class="cam-link" href="${esc(page)}" target="_blank" rel="noopener noreferrer">${esc(t("aurora.cams.open"))}</a>` : ""}</div></li>`;
+  }).join("");
+  const ops = [...new Set(list.map(({ cam }) => cam.operator).filter(Boolean))];
+  return `<section class="card au-cams">${title}${timeNote}<ul class="cam-list">${rows}</ul>
+    <p class="muted tiny">${esc(t("aurora.cams.foot"))}${ops.length ? " · " + esc(t("aurora.cams.credits", { list: ops.join(", ") })) : ""}</p></section>`;
 }

@@ -536,5 +536,16 @@
  "v3.zone.disclaimer": "For reference only. Always confirm with the official service before flying.",
  "v3.onestop": "Drone One-Stop service",
  "sil.buildings": "Nearby buildings",
- "sil.bldPending": "Building data coming soon"
+ "sil.bldPending": "Building data coming soon",
+ "aurora.cams.title": "Live cameras",
+ "aurora.cams.bright": "It's still light in {city}, so the cameras may not show aurora (local {time})",
+ "aurora.cams.local": "Local time in {city}: {time}",
+ "aurora.cams.tap": "Tap to play on YouTube (uses data)",
+ "aurora.cams.playA11y": "Play live stream: {name}",
+ "aurora.cams.source": "Original page ↗",
+ "aurora.cams.open": "View live camera ↗",
+ "aurora.cams.km": "about {km} km",
+ "aurora.cams.foot": "Streams are live broadcasts by each operator and are not affiliated with RainCatch",
+ "aurora.cams.credits": "Credits: {list}",
+ "aurora.cams.none": "No live cameras for this area yet"
 }
