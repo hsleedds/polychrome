@@ -24,6 +24,7 @@
 | 한국환경공단_에어코리아_대기오염정보 | air | 신청 필요 |
 | 한국환경공단_에어코리아_측정소정보 | air | 신청 필요 |
 | 기상청_지진정보 조회서비스 | quakes | 신청 필요(없어도 USGS만으로 동작) |
+| 국토교통부_GIS건물통합정보(WMS/WFS) | buildings (주변 건물 3D·가림) | 신청 필요 |
 
 > 에어코리아는 개발계정 하루 호출 한도가 작습니다(서비스별 약 500회). 사용자가 늘면 공공데이터포털에서 **운영계정 신청**을 하세요.
 
@@ -59,7 +60,8 @@ Edge Functions → **Secrets** → Add new secret.
 | `KMA_KEY` | 공공데이터포털 일반 인증키 **(Decoding)** | kma, collect, observe, air, quakes |
 | `ADMIN_TOKEN` | 0-2에서 만든 토큰 | admin, collect, observe, score, aurora(기록) |
 | `KAKAO_REST_KEY` | 카카오 REST API 키 (나중에) | places |
-| `VWORLD_KEY` | 브이월드 키 (나중에) | buildings |
+| `VWORLD_KEY` | 브이월드 **서버용** 키 (나중에) | buildings, drone-zones |
+| `VWORLD_DOMAIN` | 브이월드 키에 등록한 서비스 URL (예: `https://hsleedds.github.io`) | drone-zones |
 | `KMA_HUB_KEY` | 기상청 API허브 키 (나중에) | radar |
 
 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` 는 자동으로 들어 있으니 넣지 않습니다.
@@ -89,6 +91,7 @@ Edge Functions → **Deploy a new function** → **Via Editor** → 이름 입�
 | `quakes` | `server/functions/quakes/index.ts` | 예 |
 | `places` | `server/functions/places/index.ts` | 예(스위치 꺼짐 상태로 둠) |
 | `tides`, `buildings`, `radar` | 각 폴더의 `index.ts` | 선택(지금은 「disabled」만 돌려줌) |
+| `drone-zones` | `server/functions/drone-zones/index.ts` | 브이월드 키를 넣은 뒤(스위치 `drone_zones_server` 켜야 사용) |
 | `push` | `server/functions/push/index.ts` | **아니요**(SPEC: 미배포) |
 
 함수 이름은 위와 **똑같이**(소문자) 써야 정기 실행 주소와 맞습니다.
