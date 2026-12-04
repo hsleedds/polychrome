@@ -10,13 +10,13 @@ import { ownForecast } from "../data.js";
 const descKey = (key) => "shoot." + key + (!ownForecast() && (key === "forecast" || key === "aurora") ? ".descRaw" : ".desc");
 
 export const SHOOT_ITEMS = [
-  { key: "forecast", icon: "camera" },
-  { key: "line", icon: "line" },
+  { key: "forecast", icon: "camera", live: true }, // 출사 예보 → shootcast.js
+  { key: "line", icon: "line", live: true }, // 촬영 라인 → shootline.js
   // 해·달 맞추기 = 옛 날짜 찾기·실루엣 미리보기·가상 시야 통합 (HS 2026-11-28). 「촬영 라인」은 반대 질문(이날 어디서?)
   { key: "silhouette", icon: "silhouette", live: true },
   { key: "aurora", icon: "aurora", href: "#/aurora", live: true },
-  { key: "drone", icon: "drone" },
-  { key: "quake", icon: "volcano" },
+  { key: "drone", icon: "drone", live: true },
+  { key: "quake", icon: "volcano", live: true }, // 화산·지진 → quake.js
 ];
 
 export function renderShootMenu(root) {

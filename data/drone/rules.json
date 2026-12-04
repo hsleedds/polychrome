@@ -1,0 +1,124 @@
+{
+  "version": "2026-12-05",
+  "checkedAt": "2026-12-05",
+  "note_ko": "각 나라 항공 당국·정부 공식 페이지에서 2026-12-05에 직접 확인한 내용만 요약. 확인하지 못한 항목은 넣지 않고 공식 링크만 둠. 규정은 바뀔 수 있으니 비행 전 공식 안내를 확인.",
+  "topics": ["registration", "pilot", "foreigner", "altitude", "permission", "night", "people", "parks", "airports", "sensors"],
+  "countries": {
+    "KR": {
+      "name_ko": "한국", "name_en": "South Korea",
+      "authority": "국토교통부 · 법제처 찾기쉬운 생활법령정보",
+      "links": [
+        { "label_ko": "드론 원스톱 민원서비스 (비행 승인·항공촬영 허가 신청)", "label_en": "Drone One-Stop (flight approval & aerial photography permit)", "url": "https://drone.onestop.go.kr/" },
+        { "label_ko": "찾기쉬운 생활법령정보 — 드론", "label_en": "Easy Law (Korean gov.) — Drones", "url": "https://www.easylaw.go.kr/CSP/csp1/lifeLawDetail/getLifeLawDetail.do?csmfldSeq=1814" }
+      ],
+      "bullets": [
+        { "topic": "registration", "ko": "사업용이거나 최대이륙중량 2 kg을 넘는 드론은 장치 신고 대상", "en": "Drones used for business, or with max take-off mass over 2 kg, must be registered (device report)", "src": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/2-1-1-3/parsed/content.view.html" },
+        { "topic": "registration", "ko": "250 g 이하 완구용 드론은 비영리 목적이면 조종 자격·장치 신고가 필요 없음 — 날릴 수 있는 곳인지는 따로 확인", "en": "Toy drones of 250 g or less: no pilot qualification and (non-profit) no registration — but where you may fly still applies", "src": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/1-1-1-5/parsed/content.view.html" },
+        { "topic": "pilot", "ko": "조종자 증명: 250 g 초과~2 kg 4종(온라인 교육), 2~7 kg 3종, 7~25 kg 2종, 25 kg 초과 1종", "en": "Pilot certificate: >250 g–2 kg class 4 (online course), 2–7 kg class 3, 7–25 kg class 2, >25 kg class 1", "src": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/2-3-1-5/parsed/content.view.html" },
+        { "topic": "altitude", "ko": "고도 150 m 이상 비행은 비행 승인 필요 (밀집 지역은 가장 높은 장애물 위 150 m 기준)", "en": "Flying at 150 m or higher needs flight approval (in built-up areas, 150 m above the tallest obstacle)", "src": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/3-1-1-5/parsed/content.view.html" },
+        { "topic": "permission", "ko": "관제권·비행금지구역 등 비행제한공역에서 비행하려면 비행 승인 신청", "en": "Flight approval is required to fly in restricted airspace such as control zones and prohibited areas", "src": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/3-1-1-5/parsed/content.view.html" },
+        { "topic": "night", "ko": "일몰 후~일출 전 야간 비행 금지 (특별비행승인을 받은 경우 제외)", "en": "No flying between sunset and sunrise unless you hold a special flight approval", "src": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/3-3-1-5/parsed/content.view.html" },
+        { "topic": "night", "ko": "야간·가시권 밖 비행은 지방항공청에 특별비행승인 신청", "en": "Night and beyond-visual-line-of-sight flights need a special flight approval from the regional aviation office", "src": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/3-1-2-4/parsed/content.view.html" },
+        { "topic": "people", "ko": "인구 밀집 지역·사람이 많이 모인 곳 상공에서 위험을 줄 수 있는 비행 금지, 육안으로 보이는 범위에서 조종", "en": "No hazardous flying over crowded areas or gatherings; keep the drone within visual line of sight", "src": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/3-3-1-5/parsed/content.view.html" }
+      ]
+    },
+    "JP": {
+      "name_ko": "일본", "name_en": "Japan",
+      "authority": "国土交通省 航空局 (MLIT)",
+      "links": [
+        { "label_ko": "国土交通省 — Flight Rules for Unmanned Aircraft", "label_en": "MLIT — Flight Rules for Unmanned Aircraft", "url": "https://www.mlit.go.jp/en/koku/uas.html" },
+        { "label_ko": "国土交通省 — 비행 허가·승인 신청 포털", "label_en": "MLIT — Flight permission/approval portal", "url": "https://www.mlit.go.jp/koku/permitapproval/en/index.html" }
+      ],
+      "bullets": [
+        { "topic": "registration", "ko": "100 g 이상 무인항공기는 등록 의무, 기체에 등록번호 표시와 원격 ID 장착", "en": "Unmanned aircraft of 100 g or more must be registered, show the registration ID and carry Remote ID", "src": "https://www.mlit.go.jp/en/koku/uas.html" },
+        { "topic": "pilot", "ko": "무인항공기 조종자 기능증명(Remote Pilot Certificate) 제도가 있음 — 필요 여부는 공식 안내 확인", "en": "A Remote Pilot Certificate system exists — check the official page for when it is needed", "src": "https://www.mlit.go.jp/en/koku/uas.html" },
+        { "topic": "altitude", "ko": "지표 150 m 이상 공역·공항 주변 공역은 사전 비행 허가 필요", "en": "Airspace 150 m or more above ground and around airports needs prior flight permission", "src": "https://www.mlit.go.jp/koku/permitapproval/en/index.html" },
+        { "topic": "permission", "ko": "인구집중지구(DID)·공항 주변은 공식 지도에서 확인 후 허가·승인", "en": "Check Densely Inhabited Districts (DID) and airport areas on the official map; permission/approval applies", "src": "https://www.mlit.go.jp/en/koku/uas.html" },
+        { "topic": "night", "ko": "야간 비행·가시권 밖 비행은 승인 대상", "en": "Night flights and beyond-visual-line-of-sight flights need approval", "src": "https://www.mlit.go.jp/koku/permitapproval/en/index.html" },
+        { "topic": "people", "ko": "사람·물건에서 30 m 이내 비행, 행사장 상공 비행은 승인 대상", "en": "Flying within 30 m of people/property or over event sites needs approval", "src": "https://www.mlit.go.jp/koku/permitapproval/en/index.html" }
+      ]
+    },
+    "NO": {
+      "name_ko": "노르웨이", "name_en": "Norway",
+      "authority": "Luftfartstilsynet (Civil Aviation Authority Norway)",
+      "links": [
+        { "label_ko": "Luftfartstilsynet — Visiting Norway", "label_en": "Luftfartstilsynet — Visiting Norway", "url": "https://luftfartstilsynet.no/en/drones/flying-in-norway/" },
+        { "label_ko": "Luftfartstilsynet — Open category", "label_en": "Luftfartstilsynet — Open category", "url": "https://luftfartstilsynet.no/en/drones/veiledning/open-category/" }
+      ],
+      "bullets": [
+        { "topic": "foreigner", "ko": "EU 시민은 자국에서 운영자 등록, EU 밖 방문자는 처음 비행하는 EU 나라나 노르웨이에서 등록", "en": "EU citizens register as operators at home; non-EU visitors register in the first EU country (or Norway) where they plan to fly", "src": "https://luftfartstilsynet.no/en/drones/flying-in-norway/" },
+        { "topic": "sensors", "ko": "카메라 등 센서로 촬영하기 전에 국가안보청(NSM)에 사진·영상·센서 사용 등록", "en": "Before flying with a camera or other sensors, register the use of photo/video/sensors with the National Security Authority", "src": "https://luftfartstilsynet.no/en/drones/flying-in-norway/" },
+        { "topic": "pilot", "ko": "A1/A3 과정·시험은 flydrone.no에서 영어로, A2 시험은 노르웨이 운전면허 사무소에서", "en": "A1/A3 course and exam in English at flydrone.no; the A2 exam is taken at a Norwegian driver licensing office", "src": "https://luftfartstilsynet.no/en/drones/flying-in-norway/" },
+        { "topic": "altitude", "ko": "가장 가까운 지표면에서 120 m 이내", "en": "Stay within 120 m of the closest point of the earth", "src": "https://luftfartstilsynet.no/en/drones/veiledning/open-category/" },
+        { "topic": "people", "ko": "군중 위 비행 금지, 육안 가시권(VLOS) 유지", "en": "No flying over assemblies of people; keep visual line of sight", "src": "https://luftfartstilsynet.no/en/drones/veiledning/open-category/" },
+        { "topic": "night", "ko": "야간 비행 시 기체 아래에 초록색 점멸등", "en": "At night a green flashing light must be mounted under the drone", "src": "https://luftfartstilsynet.no/en/drones/veiledning/open-category/" },
+        { "topic": "permission", "ko": "비행 전 dronesoner.no 지도에서 비행 허용 여부 확인", "en": "Check whether flying is permitted on the dronesoner.no zone map first", "src": "https://luftfartstilsynet.no/en/drones/flying-in-norway/" }
+      ]
+    },
+    "IS": {
+      "name_ko": "아이슬란드", "name_en": "Iceland",
+      "authority": "Samgöngustofa (Icelandic Transport Authority)",
+      "links": [
+        { "label_ko": "island.is — Drone rules", "label_en": "island.is — Drone rules", "url": "https://island.is/en/drone-rules" },
+        { "label_ko": "island.is — Drone operation", "label_en": "island.is — Drone operation", "url": "https://island.is/en/drone-operation" }
+      ],
+      "bullets": [
+        { "topic": "foreigner", "ko": "유럽 운영자는 자국 항공 당국에 등록, 아이슬란드 거주자·EU 밖 방문자는 flydrone.is에서 등록(5년 유효)", "en": "European operators register with their own authority; Icelandic operators and non-EU visitors register on flydrone.is (valid 5 years)", "src": "https://island.is/en/drone-rules" },
+        { "topic": "pilot", "ko": "A1/A3 온라인 시험 무료, A2 시험은 교통청 또는 승인 기관에서", "en": "A1/A3 online exams are free; A2 exams at the Transport Authority or approved institutions", "src": "https://island.is/en/drone-rules" },
+        { "topic": "altitude", "ko": "120 m 넘게 비행하려면 교통청 특별 허가 필요", "en": "Flying above 120 m needs a special permit from the Icelandic Transport Authority", "src": "https://island.is/en/drone-operation" },
+        { "topic": "people", "ko": "A1은 사람 위 비행이 허용되나 군중 위는 절대 금지", "en": "A1 allows flying over people but never over crowds", "src": "https://island.is/en/drone-rules" },
+        { "topic": "airports", "ko": "국제 정기편 공항에서 2 km, 그 밖의 정기편 공항에서 1.5 km 거리 제한", "en": "Distance limit 2 km from airports with scheduled international service, 1.5 km from other scheduled airports", "src": "https://island.is/en/drone-operation" },
+        { "topic": "parks", "ko": "자연·보호구역 비행은 아이슬란드 환경청 안내 참고", "en": "For nature and protected areas, see the Environment Agency of Iceland", "src": "https://island.is/en/drone-operation" }
+      ]
+    },
+    "FI": {
+      "name_ko": "핀란드", "name_en": "Finland",
+      "authority": "Traficom (Finnish Transport and Communications Agency)",
+      "links": [
+        { "label_ko": "Traficom — Open category", "label_en": "Traficom — Operations in the open category", "url": "https://traficom.fi/en/operations-open-category" },
+        { "label_ko": "Traficom — 등록·이론 시험", "label_en": "Traficom — Registration and theoretical examination", "url": "https://www.traficom.fi/en/registration-and-theoretical-examination" },
+        { "label_ko": "Traficom — 비행 금지 지역", "label_en": "Traficom — Where is flying prohibited?", "url": "https://traficom.fi/en/where-flying-prohibited" }
+      ],
+      "bullets": [
+        { "topic": "registration", "ko": "250 g 이상이거나 카메라가 달린 드론은 운영자 등록 (장난감 제외)", "en": "Register as an operator if the drone is 250 g or more or has a camera (toys excepted)", "src": "https://www.traficom.fi/en/registration-and-theoretical-examination" },
+        { "topic": "foreigner", "ko": "EU 시민은 EASA 안내 참고, EU 밖 시민은 Traficom 전자서비스에서 등록(강한 인증 Finnish Authenticator, 2026-01-08부터 신청)", "en": "EU citizens: see EASA; non-EU citizens register in Traficom's e-service with Finnish Authenticator strong authentication (available from 8 Jan 2026)", "src": "https://www.traficom.fi/en/registration-and-theoretical-examination" },
+        { "topic": "pilot", "ko": "C1·A3 하위범주는 A1/A3 온라인 이론 시험", "en": "Sub-categories C1 and A3 require the A1/A3 online theory exam", "src": "https://traficom.fi/en/operations-open-category" },
+        { "topic": "altitude", "ko": "지표·수면에서 120 m 이하", "en": "Maximum 120 m above ground or sea level", "src": "https://traficom.fi/en/operations-open-category" },
+        { "topic": "people", "ko": "군중 위 비행 금지", "en": "No flying over assemblies of people", "src": "https://traficom.fi/en/operations-open-category" },
+        { "topic": "permission", "ko": "항공 금지·제한·위험 구역과 UAS 지리 구역 확인", "en": "Take prohibited, restricted and danger areas and UAS geographical zones into account", "src": "https://traficom.fi/en/operations-open-category" }
+      ]
+    },
+    "CA": {
+      "name_ko": "캐나다", "name_en": "Canada",
+      "authority": "Transport Canada",
+      "links": [
+        { "label_ko": "Transport Canada — 안전하고 합법적인 비행", "label_en": "Transport Canada — Flying your drone safely and legally", "url": "https://tc.canada.ca/en/aviation/drone-safety/learn-rules-you-fly-your-drone/flying-your-drone-safely-legally" },
+        { "label_ko": "Transport Canada — 외국인 조종자 허가", "label_en": "Transport Canada — Permission to fly as a foreign pilot", "url": "https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/get-permission-special-drone-operations/get-permission-fly-drone-foreign-pilot" },
+        { "label_ko": "Transport Canada — Where to fly your drone", "label_en": "Transport Canada — Where to fly your drone", "url": "https://tc.canada.ca/en/aviation/drone-safety/learn-rules-you-fly-your-drone/where-fly-your-drone" }
+      ],
+      "bullets": [
+        { "topic": "registration", "ko": "250 g 미만은 등록·표시 불필요, 250 g 이상은 등록 대상", "en": "Under 250 g: no registration or marking; 250 g and above must be registered", "src": "https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/get-permission-special-drone-operations/get-permission-fly-drone-foreign-pilot" },
+        { "topic": "pilot", "ko": "비행 중에는 유효한 드론 조종자 증명을 늘 지닐 것", "en": "Always carry a valid drone pilot certificate while flying", "src": "https://tc.canada.ca/en/aviation/drone-safety/learn-rules-you-fly-your-drone/flying-your-drone-safely-legally" },
+        { "topic": "people", "ko": "Basic 증명 14세·Advanced 16세부터, Basic으로는 사람 가까이·위 비행 불가", "en": "Basic certificate from 14, Advanced from 16; Basic does not allow flying close to or over people", "src": "https://tc.canada.ca/en/aviation/drone-safety/find-your-category-drone-operation" },
+        { "topic": "foreigner", "ko": "250 g 이상: 캐나다 조종자 증명 필요, 등록 대신 Foreign SFOC-RPAS 신청(비상업 처리 기준 30 영업일). 250 g 미만은 광고 행사 외에는 SFOC 불필요", "en": "250 g+: Canadian pilot certificate needed and a Foreign SFOC-RPAS in place of registration (30 business days for non-commercial). Under 250 g: no SFOC except at advertised events", "src": "https://tc.canada.ca/en/aviation/drone-safety/drone-pilot-licensing/get-permission-special-drone-operations/get-permission-fly-drone-foreign-pilot" },
+        { "topic": "parks", "ko": "국립공원 안에서 이륙·착륙 금지", "en": "No take-off or landing within a national park", "src": "https://tc.canada.ca/en/aviation/drone-safety/learn-rules-you-fly-your-drone/where-fly-your-drone" },
+        { "topic": "airports", "ko": "인증 공항에서 5.6 km, 인증 헬기장에서 1.9 km 떨어져 비행 (정해진 절차를 따르는 경우 제외)", "en": "Stay 5.6 km from certified airports and 1.9 km from certified heliports unless following an established procedure", "src": "https://tc.canada.ca/en/aviation/drone-safety/learn-rules-you-fly-your-drone/where-fly-your-drone" }
+      ]
+    },
+    "US": {
+      "name_ko": "미국", "name_en": "United States",
+      "authority": "FAA",
+      "links": [
+        { "label_ko": "FAA — Recreational Flyers", "label_en": "FAA — Recreational Flyers", "url": "https://www.faa.gov/uas/recreational_flyers" },
+        { "label_ko": "FAA — 외국인 운영자 안내", "label_en": "FAA — International UAS Operators in the U.S.", "url": "https://www.faa.gov/uas/resources/foreign_operators" },
+        { "label_ko": "FAA — B4UFLY", "label_en": "FAA — B4UFLY", "url": "https://www.faa.gov/uas/getting_started/b4ufly" }
+      ],
+      "bullets": [
+        { "topic": "registration", "ko": "250 g(0.55 lb) 이상이면 등록", "en": "Register if the drone weighs 250 g (0.55 lb) or more", "src": "https://www.faa.gov/uas/recreational_flyers" },
+        { "topic": "pilot", "ko": "취미 비행자는 TRUST(무료 온라인)를 통과하고 증명을 지니고 비행, 취미 목적만", "en": "Recreational flyers must pass TRUST (free, online) and carry proof; recreational purposes only", "src": "https://www.faa.gov/uas/recreational_flyers" },
+        { "topic": "altitude", "ko": "Class G(비관제) 공역에서 400 ft(약 122 m) 이하, 가시권 유지", "en": "At or below 400 ft in Class G (uncontrolled) airspace; keep visual line of sight", "src": "https://www.faa.gov/uas/recreational_flyers" },
+        { "topic": "foreigner", "ko": "외국 드론은 원격 ID 규정을 따르고 비행 전 FAADroneZone에서 식별 통지(NOI) 제출. 상업 비행은 DOT 외국 항공기 허가(15일 전 신청), 외국 조종 자격은 인정하지 않음", "en": "Foreign drones must follow Remote ID and file a Notice of Identification on FAADroneZone before flying. Commercial: DOT foreign aircraft permit (apply 15 days ahead); foreign pilot certificates are not recognised", "src": "https://www.faa.gov/uas/resources/foreign_operators" }
+      ]
+    }
+  }
+}

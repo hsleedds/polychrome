@@ -167,7 +167,8 @@ export async function renderSilhouette(root, ctx) {
   const saved = loadPrefs();
   const P = {
     id: L.some((l) => l.id === saved.id) ? saved.id : "n-seoul-tower",
-    date: todayYmd(),
+    // 촬영 라인에서 넘어올 때만 date 가 들어 있음 (savePrefs 는 date 를 저장하지 않으므로 한 번만 쓰임)
+    date: /^\d{4}-\d{2}-\d{2}$/.test(saved.date || "") ? saved.date : todayYmd(),
     body: saved.body === "sun" ? "sun" : "moon",
     lat: num(saved.lat), lon: num(saved.lon), eye: num(saved.eye) ?? 1.6,
     zoom: saved.zoom === "wide" ? "wide" : "fit",

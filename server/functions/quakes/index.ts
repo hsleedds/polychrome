@@ -3,12 +3,16 @@
 // 비밀값: KMA_KEY (공공데이터포털 '기상청_지진정보 조회서비스' 활용신청 필요. 없으면 USGS만)
 // 호출: GET …/functions/v1/quakes            → 최근 7일 USGS M4.5+ + 기상청 최근 3일 통보
 //       GET …/functions/v1/quakes?minmag=5   → 규모 필터
-// 반환: {ok, items:[{source, time(ISO), lat, lon, depthKm, mag, place, url, tsunami}], fetchedAt, sources}
+// 반환: {ok, items:[{id, source, time(ISO), lat, lon, depthKm, mag, place, url, tsunami}], volc:[USGS HANS 기록], fetchedAt, sources}
+//   items = USGS 최근 24시간 M2.5+ ∪ 최근 7일 M4.5+ ∪ 기상청 통보. volc = USGS 감시 화산 경보 단계(getMonitoredVolcanoes, 미국 화산만)
 // 지진은 예보가 불가능 → 「발생 정보」만. 앱은 출처·발표 시각을 함께 보여 줄 것.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // USGS GeoJSON 요약 피드(https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php)
 const USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week.geojson";
+const USGS_DAY = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson";
+// USGS Volcano Hazards Program HANS 공개 API (https://volcanoes.usgs.gov/hans-public/api/volcano/) — 공개, 지속 지원 보장 없음
+const USGS_VOLC = "https://volcanoes.usgs.gov/hans-public/api/volcano/getMonitoredVolcanoes";
 // TODO 확인: 기상청 지진정보 조회서비스 오퍼레이션/필드명(공개 문서에서 확인하지 못함 — 널리 쓰이는 이름으로 작성).
 //   getEqkMsg?fromTmFc=YYYYMMDD&toTmFc=YYYYMMDD → tmFc, tmEqk(YYYYMMDDHHmmss KST), lat, lon, loc, mt(규모), dep(깊이 km), fcTp, rem, img
 //   실패하면 조용히 USGS만 돌려준다.
@@ -41,18 +45,31 @@ async function rateOk(req: Request, name: string, perIpHour: number, perDay: num
   } catch { return true; }
 }
 
-type Quake = { source: "usgs" | "kma"; time: string; lat: number | null; lon: number | null; depthKm: number | null; mag: number | null; place: string | null; url: string | null; tsunami: boolean | null; note?: string | null };
+type Quake = { id?: string; source: "usgs" | "kma"; time: string; lat: number | null; lon: number | null; depthKm: number | null; mag: number | null; place: string | null; url: string | null; tsunami: boolean | null; note?: string | null };
 const n = (x: unknown) => (x == null || x === "" ? null : (isFinite(+(x as number)) ? +(x as number) : null));
 
-async function usgs(): Promise<Quake[]> {
-  const r = await fetch(USGS, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error("usgs_" + r.status);
+async function usgsFeed(url: string): Promise<Quake[]> {
+  const r = await fetch(url, { signal: AbortSignal.timeout(10000) }); if (!r.ok) throw new Error("usgs_" + r.status);
   const j: any = await r.json();
   return (j?.features || []).map((f: any) => ({
-    source: "usgs", time: new Date(+f.properties?.time).toISOString(),
+    id: "usgs:" + String(f.id || f.properties?.code || f.properties?.time), source: "usgs", time: new Date(+f.properties?.time).toISOString(),
     lat: n(f.geometry?.coordinates?.[1]), lon: n(f.geometry?.coordinates?.[0]), depthKm: n(f.geometry?.coordinates?.[2]),
     mag: n(f.properties?.mag), place: f.properties?.place ?? null, url: f.properties?.url ?? null,
     tsunami: f.properties?.tsunami === 1,
   }));
+}
+async function usgs(): Promise<Quake[]> {
+  const [w, d] = await Promise.allSettled([usgsFeed(USGS), usgsFeed(USGS_DAY)]);
+  if (w.status === "rejected" && d.status === "rejected") throw w.reason;
+  const m = new Map<string, Quake>();
+  for (const q of [...(d.status === "fulfilled" ? d.value : []), ...(w.status === "fulfilled" ? w.value : [])]) if (!m.has(q.id!)) m.set(q.id!, q);
+  return [...m.values()];
+}
+async function usgsVolc(): Promise<unknown[]> {
+  const r = await fetch(USGS_VOLC, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("volc_" + r.status);
+  const j: any = await r.json(); if (!Array.isArray(j)) throw new Error("volc_shape");
+  // 필요한 필드만 (notice_data 등 큰 필드는 버림)
+  return j.map((x: any) => ({ volcano_name: x.volcano_name, vnum: x.vnum, sent_utc: x.sent_utc, sent_unixtime: x.sent_unixtime, alert_level: x.alert_level, color_code: x.color_code, notice_url: x.notice_url }));
 }
 async function kma(key: string): Promise<Quake[]> {
   const d = (ms: number) => new Date(Date.now() + 9 * 3600e3 - ms).toISOString().slice(0, 10).replace(/-/g, "");
@@ -68,7 +85,7 @@ async function kma(key: string): Promise<Quake[]> {
   return [...best.values()].map((x) => {
     const s = String(x.tmEqk || ""); const iso = s.length >= 12 ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}T${s.slice(8, 10)}:${s.slice(10, 12)}:${s.slice(12, 14) || "00"}+09:00` : null;
     return {
-      source: "kma" as const, time: iso ? new Date(iso).toISOString() : "", lat: n(x.lat), lon: n(x.lon), depthKm: n(x.dep), mag: n(x.mt),
+      id: `kma:${x.tmEqk}:${x.loc}`, source: "kma" as const, time: iso ? new Date(iso).toISOString() : "", lat: n(x.lat), lon: n(x.lon), depthKm: n(x.dep), mag: n(x.mt),
       place: x.loc ?? null, url: x.img ?? null, tsunami: null, note: x.rem ?? null, // 해일 여부는 rem(참고사항) 원문 확인
     };
   }).filter((q) => q.time);
@@ -80,21 +97,22 @@ Deno.serve(async (req) => {
   if (!(await rateOk(req, "quakes", 120, 8000))) return json({ ok: false, error: "rate_limited" }, 429, h);
   const url = new URL(req.url), minmag = +(url.searchParams.get("minmag") || 0) || 0;
   const db = sb();
-  let body: { items: Quake[]; fetchedAt: string; sources: Record<string, string> } | null = null;
+  let body: { items: Quake[]; volc?: unknown[]; fetchedAt: string; sources: Record<string, string> } | null = null;
   try {
-    const { data } = await db.from("fn_cache").select("body,fetched_at").eq("k", "quakes:all").maybeSingle();
+    const { data } = await db.from("fn_cache").select("body,fetched_at").eq("k", "quakes:v2").maybeSingle();
     if (data && Date.now() - Date.parse(data.fetched_at) < TTL_MIN * 60e3) body = data.body as any;
   } catch { /* ignore */ }
   if (!body) {
     const key = Deno.env.get("KMA_KEY");
-    const [u, k] = await Promise.allSettled([usgs(), key ? kma(key) : Promise.reject(new Error("no_key"))]);
+    const [u, k, v] = await Promise.allSettled([usgs(), key ? kma(key) : Promise.reject(new Error("no_key")), usgsVolc()]);
     const items = [...(u.status === "fulfilled" ? u.value : []), ...(k.status === "fulfilled" ? k.value : [])]
       .sort((a, b) => b.time.localeCompare(a.time));
-    body = { items, fetchedAt: new Date().toISOString(), sources: {
+    body = { items, volc: v.status === "fulfilled" ? v.value : [], fetchedAt: new Date().toISOString(), sources: {
       usgs: u.status === "fulfilled" ? "ok" : String((u.reason as Error)?.message || "fail"),
-      kma: k.status === "fulfilled" ? "ok" : String((k.reason as Error)?.message || "fail") } };
-    if (items.length) { try { await db.from("fn_cache").upsert({ k: "quakes:all", body, fetched_at: body.fetchedAt }); } catch { /* ignore */ } }
+      kma: k.status === "fulfilled" ? "ok" : String((k.reason as Error)?.message || "fail"),
+      volc: v.status === "fulfilled" ? "ok" : String((v.reason as Error)?.message || "fail") } };
+    if (items.length) { try { await db.from("fn_cache").upsert({ k: "quakes:v2", body, fetched_at: body.fetchedAt }); } catch { /* ignore */ } }
   }
   const items = minmag ? body.items.filter((q) => (q.mag ?? 0) >= minmag) : body.items;
-  return json({ ok: true, items, fetchedAt: body.fetchedAt, sources: body.sources, attribution: "기상청 · USGS" }, 200, h);
+  return json({ ok: true, items, volc: body.volc || [], fetchedAt: body.fetchedAt, sources: body.sources, attribution: "기상청 · USGS (U.S. Geological Survey)" }, 200, h);
 });

@@ -1,0 +1,49 @@
+{
+  "_note": "화산·지진 화면(SPEC 4.8) 큐레이션. 경보 단계는 공식 기관 발표만 따른다. live=usgs 는 USGS Volcano Hazards Program HANS 공개 API(volcanoes.usgs.gov/hans-public/api/volcano/getMonitoredVolcanoes)에서 읽고, 나머지는 공식 페이지 링크만 둔다(스크래핑 금지). checked = 링크·설명을 사람이 마지막으로 확인한 날짜.",
+  "checked": "2026-12-05",
+  "schemes": {
+    "imo": { "ko": "항공 색 코드: 초록(평상) · 노랑(활동 증가) · 주황(분화 가능성 높음·진행 중, 화산재 적음) · 빨강(분화 중 화산재 다량)", "en": "Aviation colour code: green (normal) · yellow (elevated unrest) · orange (heightened unrest or minor-ash eruption) · red (eruption with significant ash)" },
+    "jma": { "ko": "분화 경계 레벨 1~5: 1 활화산 유의 · 2 화구 주변 규제 · 3 입산 규제 · 4 고령자 등 피난 · 5 피난 (일부 화산은 레벨 없이 경보만)", "en": "Volcanic Alert Level 1–5: 1 potential for increased activity · 2 do not approach the crater · 3 do not approach the volcano · 4 prepare to evacuate · 5 evacuate (some volcanoes have warnings without levels)" },
+    "pvmbg": { "ko": "활동 단계 I~IV: I 평상(Normal) · II 주의(Waspada) · III 경계(Siaga) · IV 위험(Awas) — 단계마다 출입 금지 반경이 공지됨", "en": "Activity level I–IV: I Normal · II Waspada (advisory) · III Siaga (watch) · IV Awas (warning) — each level comes with an announced exclusion radius" },
+    "ingv": { "ko": "INGV 활동 공지(Comunicato)와 항공 색 코드(VONA) · 출입 규제는 이탈리아 시민보호청·지자체 고시", "en": "INGV activity communiqués and aviation colour code (VONA) · access rules are set by Italian Civil Protection and local authorities" },
+    "usgs": { "ko": "경보 단계 NORMAL·ADVISORY·WATCH·WARNING + 항공 색 코드 GREEN·YELLOW·ORANGE·RED", "en": "Alert level NORMAL · ADVISORY · WATCH · WARNING plus aviation colour code GREEN · YELLOW · ORANGE · RED" }
+  },
+  "sources": {
+    "imo": { "name_ko": "아이슬란드 기상청", "name_en": "Icelandic Met Office", "url": "https://en.vedur.is/earthquakes-and-volcanism/volcanoes/vona-notifications/" },
+    "jma": { "name_ko": "일본 기상청", "name_en": "Japan Meteorological Agency", "url": "https://www.jma.go.jp/bosai/map.html#contents=volcano&lang=en" },
+    "pvmbg": { "name_ko": "인도네시아 화산지질재해경감센터(MAGMA)", "name_en": "PVMBG · MAGMA Indonesia", "url": "https://magma.vsi.esdm.go.id/" },
+    "ingv": { "name_ko": "이탈리아 국립지구물리화산연구소(INGV) 에트나 관측소", "name_en": "INGV Osservatorio Etneo", "url": "https://www.ct.ingv.it/" },
+    "usgs": { "name_ko": "미국 지질조사국(USGS) 화산 재해 프로그램", "name_en": "USGS Volcano Hazards Program", "url": "https://volcanoes.usgs.gov/" }
+  },
+  "volcanoes": [
+    { "id": "sundhnukur", "name_ko": "순드흐누쿠르(레이캬네스)", "name_en": "Sundhnúkur (Reykjanes)", "country": "IS", "lat": 63.88, "lon": -22.43, "src": "imo",
+      "links": [
+        { "k": "hazard", "url": "https://en.vedur.is/volcanoes/fagradalsfjall-eruption/hazard-map" },
+        { "k": "gas", "url": "https://en.vedur.is/volcanoes/fagradalsfjall-eruption/volcanic-gases" }
+      ] },
+    { "id": "hekla", "name_ko": "헤클라", "name_en": "Hekla", "country": "IS", "lat": 63.98, "lon": -19.70, "src": "imo" },
+    { "id": "katla", "name_ko": "카틀라", "name_en": "Katla", "country": "IS", "lat": 63.63, "lon": -19.05, "src": "imo" },
+    { "id": "grimsvotn", "name_ko": "그림스뵈튼", "name_en": "Grímsvötn", "country": "IS", "lat": 64.42, "lon": -17.33, "src": "imo" },
+    { "id": "sakurajima", "name_ko": "사쿠라지마", "name_en": "Sakurajima", "country": "JP", "lat": 31.585, "lon": 130.657, "src": "jma",
+      "links": [ { "k": "page", "url": "https://www.data.jma.go.jp/vois/data/fukuoka/506_Sakurajima/506_index.html" } ] },
+    { "id": "aso", "name_ko": "아소산", "name_en": "Aso", "country": "JP", "lat": 32.884, "lon": 131.104, "src": "jma" },
+    { "id": "asama", "name_ko": "아사마산", "name_en": "Asama", "country": "JP", "lat": 36.406, "lon": 138.523, "src": "jma" },
+    { "id": "fuji", "name_ko": "후지산", "name_en": "Fuji", "country": "JP", "lat": 35.361, "lon": 138.727, "src": "jma" },
+    { "id": "bromo", "name_ko": "브로모(텡게르)", "name_en": "Bromo (Tengger)", "country": "ID", "lat": -7.942, "lon": 112.95, "src": "pvmbg" },
+    { "id": "merapi", "name_ko": "므라피", "name_en": "Merapi", "country": "ID", "lat": -7.54, "lon": 110.446, "src": "pvmbg" },
+    { "id": "ijen", "name_ko": "이젠", "name_en": "Ijen", "country": "ID", "lat": -8.058, "lon": 114.242, "src": "pvmbg" },
+    { "id": "etna", "name_ko": "에트나", "name_en": "Etna", "country": "IT", "lat": 37.748, "lon": 14.999, "src": "ingv" },
+    { "id": "stromboli", "name_ko": "스트롬볼리", "name_en": "Stromboli", "country": "IT", "lat": 38.789, "lon": 15.213, "src": "ingv" },
+    { "id": "kilauea", "name_ko": "킬라우에아", "name_en": "Kīlauea", "country": "US", "lat": 19.421, "lon": -155.287, "src": "usgs", "live": "usgs", "vnum": "332010" },
+    { "id": "spurr", "name_ko": "스퍼산", "name_en": "Spurr", "country": "US", "lat": 61.299, "lon": -152.251, "src": "usgs", "live": "usgs", "vnum": "313040" },
+    { "id": "redoubt", "name_ko": "리다우트", "name_en": "Redoubt", "country": "US", "lat": 60.485, "lon": -152.742, "src": "usgs", "live": "usgs", "vnum": "313030" },
+    { "id": "augustine", "name_ko": "오거스틴", "name_en": "Augustine", "country": "US", "lat": 59.363, "lon": -153.43, "src": "usgs", "live": "usgs", "vnum": "313010" },
+    { "id": "shishaldin", "name_ko": "시샬딘", "name_en": "Shishaldin", "country": "US", "lat": 54.756, "lon": -163.97, "src": "usgs", "live": "usgs", "vnum": "311360" },
+    { "id": "great-sitkin", "name_ko": "그레이트시트킨", "name_en": "Great Sitkin", "country": "US", "lat": 52.076, "lon": -176.13, "src": "usgs", "live": "usgs", "vnum": "311120" }
+  ],
+  "ash": [
+    { "k": "vaac_tokyo", "name_ko": "도쿄 VAAC(화산재 항공 정보)", "name_en": "Tokyo VAAC (volcanic ash advisories)", "url": "https://ds.data.jma.go.jp/svd/vaac/data/", "for": ["JP", "KR"] },
+    { "k": "jma_ashfall", "name_ko": "일본 기상청 강회 예보", "name_en": "JMA ashfall forecast", "url": "https://www.jma.go.jp/bosai/map.html#contents=ashfall&lang=en", "for": ["JP"] },
+    { "k": "imo_vona", "name_ko": "아이슬란드 기상청 VONA(항공 화산 통보)", "name_en": "IMO VONA notices", "url": "https://en.vedur.is/earthquakes-and-volcanism/volcanoes/vona-notifications/", "for": ["IS"] }
+  ]
+}

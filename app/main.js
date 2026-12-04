@@ -11,6 +11,10 @@ import { renderSettings } from "./ui/settings.js";
 import { renderShootMenu, renderShootPlaceholder } from "./ui/shoot.js";
 import { renderAuroraList, renderAuroraDetail } from "./ui/aurora.js";
 import { renderSilhouette } from "./ui/silhouette.js";
+import { renderShootLine } from "./ui/shootline.js";
+import { renderDrone } from "./ui/drone.js";
+import { renderShootcast } from "./ui/shootcast.js";
+import { renderQuake } from "./ui/quake.js";
 import { renderAccuracy } from "./ui/admin.js";
 import { toast } from "./ui/dom.js";
 import { icon } from "./icons.js";
@@ -88,6 +92,10 @@ function render() {
     else if (top === "settings") renderSettings(el, ctx);
     else if (top === "shoot" && ["dates", "view"].includes(parts[1])) { location.replace("#/shoot/silhouette"); return; } // 해·달 맞추기로 통합
     else if (top === "shoot" && parts[1] === "silhouette") renderSilhouette(el, ctx);
+    else if (top === "shoot" && parts[1] === "line") renderShootLine(el, ctx);
+    else if (top === "shoot" && parts[1] === "drone") renderDrone(el, ctx);
+    else if (top === "shoot" && parts[1] === "forecast") renderShootcast(el, ctx);
+    else if (top === "shoot" && parts[1] === "quake") renderQuake(el, ctx);
     else if (top === "shoot" && parts[1]) renderShootPlaceholder(el, ctx, parts[1]);
     else if (top === "shoot") renderShootMenu(el, ctx);
     else if (top === "aurora" && parts[1]) renderAuroraDetail(el, ctx, parts[1]);
