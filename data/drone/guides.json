@@ -1,0 +1,226 @@
+{
+  "version": "2026-12-05",
+  "checkedAt": "2026-12-05",
+  "note_ko": "한국 드론 허가·신고 방법. 국토교통부·법제처 생활법령·서울시 공식 안내에서 2026-12-05에 확인한 내용만 요약. 처리 기간은 안내 기준이며 보완 요청·협의가 있으면 더 걸릴 수 있음. 각 안내의 「최신 안내 검색」은 그 자리에서 네이버 검색을 엽니다.",
+  "order": ["approval", "photo", "special", "pilot", "register", "place"],
+  "guides": {
+    "approval": {
+      "title_ko": "비행 승인", "title_en": "Flight approval",
+      "when_ko": [
+        "관제권(공항 반경 9.3 km), 비행금지구역(P-73·P-518 등), 비행제한구역(R-75 수도권 등)에서 날릴 때",
+        "어디서든 고도 150 m 이상으로 날릴 때",
+        "최대이륙중량 25 kg을 넘는 기체",
+        "서울은 시 전체가 비행금지·제한공역이라 서울시는 비행 3~5일 전 사전 승인을 안내",
+        "초경량비행장치 비행공역(UA)에서는 승인 없이 비행 가능"
+      ],
+      "when_en": [
+        "Flying in a control zone (9.3 km around airports), prohibited area (P-73, P-518 …) or restricted area (R-75 Seoul metro …)",
+        "Flying at 150 m or higher anywhere",
+        "Drones with max take-off mass over 25 kg",
+        "All of Seoul is prohibited/restricted airspace — Seoul City asks for approval 3–5 days before the flight",
+        "No approval needed inside designated drone flying areas (UA)"
+      ],
+      "who_ko": "국방부(P-73·P-518·R-75·군 관제권) 또는 국토교통부(민간 관제권 등) — 신청은 한곳(드론 원스톱)에서",
+      "who_en": "Ministry of National Defense (P-73, P-518, R-75, military control zones) or MOLIT (civil control zones) — one application site (Drone One-Stop)",
+      "steps_ko": [
+        "이 화면의 공역 확인과 드론 원스톱 지도에서 비행할 자리의 공역을 확인",
+        "드론 원스톱 민원서비스(웹 또는 앱)에 로그인",
+        "민원신청 → 비행승인 신청: 기체·조종자, 비행 날짜·시간, 장소(지도에 반경), 고도, 목적 입력",
+        "촬영도 할 거면 「비행/촬영」을 함께 신청",
+        "승인 결과와 승인 조건(시간·고도·반경)을 확인하고, 비행할 때 그 범위 안에서만"
+      ],
+      "steps_en": [
+        "Check the airspace here and on the Drone One-Stop map",
+        "Sign in to Drone One-Stop (web or app)",
+        "Apply → Flight approval: drone and pilot, date/time, area (radius on the map), altitude, purpose",
+        "If you will also take photos, apply for flight + photography together",
+        "Check the result and its conditions (time, altitude, radius) and stay within them"
+      ],
+      "time_ko": "서울시 안내: 비행 3~5일 전 신청",
+      "time_en": "Seoul City guidance: apply 3–5 days before the flight",
+      "penalty_ko": "승인 없이 비행제한공역 비행: 500만원 이하 벌금(항공안전법 제161조)",
+      "penalty_en": "Flying in restricted airspace without approval: fine up to KRW 5 million (Aviation Safety Act art. 161)",
+      "links": [
+        { "label_ko": "드론 원스톱 민원서비스", "label_en": "Drone One-Stop", "url": "https://drone.onestop.go.kr/" },
+        { "label_ko": "생활법령 — 비행 승인", "label_en": "Easy Law — Flight approval", "url": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/3-1-1-5/parsed/content.view.html" },
+        { "label_ko": "서울시 — 드론 비행 승인 안내", "label_en": "Seoul City — Drone approval", "url": "https://news.seoul.go.kr/gov/archives/549810" }
+      ],
+      "search_ko": "드론 비행승인 신청 방법 드론원스톱",
+      "search_en": "Korea drone flight approval Drone One-Stop how to apply"
+    },
+    "photo": {
+      "title_ko": "항공촬영 신청", "title_en": "Aerial photography",
+      "when_ko": [
+        "서울시 안내: 드론 항공촬영 사전 허가는 의무가 아님(제도 개선)",
+        "촬영 범위에 촬영금지시설(군사·국가보안시설 등)이 들어갈 수 있으면 신청해서 확인",
+        "공원·운동장·나대지처럼 촬영금지시설이 없는 게 분명한 일반 민간 지역은 신청하지 않아도 처벌하지 않음",
+        "신청 여부와 관계없이 촬영금지시설을 찍으면 처벌"
+      ],
+      "when_en": [
+        "Seoul City: prior permission for drone photography is no longer mandatory",
+        "Apply to have it checked if the frame may include restricted facilities (military, national security sites)",
+        "Ordinary civilian places clearly without such facilities (parks, sports fields, open land) are not penalised for not applying",
+        "Photographing restricted facilities is punishable whether or not you applied"
+      ],
+      "who_ko": "국방부 장관(국방정보본부) — 드론 원스톱으로 신청",
+      "who_en": "Minister of National Defense (Defense Intelligence) — apply via Drone One-Stop",
+      "steps_ko": [
+        "드론 원스톱 → 민원신청 → 항공촬영 허가 신청(비행 승인과 함께면 「비행/촬영」)",
+        "촬영 목적·장소·날짜·장비를 입력",
+        "국방부가 목적과 보안상 위해 여부를 검토 후 결과 통지",
+        "촬영 뒤 보안 검토 조건이 붙으면 그대로 따름"
+      ],
+      "steps_en": [
+        "Drone One-Stop → Apply → Aerial photography (or flight + photography together)",
+        "Enter purpose, place, date and equipment",
+        "The Ministry reviews the purpose and security risk and notifies you",
+        "Follow any post-shoot review conditions"
+      ],
+      "time_ko": "국토교통부 안내: 촬영 4일(근무일) 전 신청 · 서울시 안내: 3~5일 전",
+      "time_en": "MOLIT: apply 4 working days before · Seoul City: 3–5 days before",
+      "penalty_ko": "",
+      "penalty_en": "",
+      "links": [
+        { "label_ko": "드론 원스톱 민원서비스", "label_en": "Drone One-Stop", "url": "https://drone.onestop.go.kr/" },
+        { "label_ko": "국토교통부 — 드론 제도 Q&A", "label_en": "MOLIT — Drone rules Q&A", "url": "https://www.molit.go.kr/USR/policyTarget/dtl.jsp?idx=584" },
+        { "label_ko": "서울시 — 항공촬영 안내", "label_en": "Seoul City — Aerial photography", "url": "https://news.seoul.go.kr/gov/archives/549810" }
+      ],
+      "search_ko": "드론 항공촬영 허가 촬영금지시설 신청",
+      "search_en": "Korea drone aerial photography permit restricted facilities"
+    },
+    "special": {
+      "title_ko": "야간·가시권 밖 비행 (특별비행승인)", "title_en": "Night / beyond visual line of sight (special approval)",
+      "when_ko": [
+        "일몰 후부터 일출 전까지 날릴 때(야간)",
+        "눈으로 기체를 볼 수 없는 거리까지 날릴 때(가시권 밖)"
+      ],
+      "when_en": [
+        "Flying between sunset and sunrise (night)",
+        "Flying beyond where you can see the drone (BVLOS)"
+      ],
+      "who_ko": "지방항공청장 (안전기준 검사는 항공안전기술원)",
+      "who_en": "Regional aviation office (safety check by the Institute of Aviation Safety Technology)",
+      "steps_ko": [
+        "서류 준비: 기체 종류·제원, 성능·운용한계, 조작방법, 비행계획서(절차·지역·인력), 안전성인증서(대상 기체만), 조종 능력·경력 증명, 보험 가입 증명(대상자만)",
+        "드론 원스톱에서 특별비행승인 신청 — 비행 승인이 필요한 곳이면 함께 신청",
+        "지방항공청 접수 → 항공안전기술원 안전기준 검사 → 지방항공청 최종 승인",
+        "승인서에 적힌 일시·장소·방법 안에서만 비행"
+      ],
+      "steps_en": [
+        "Prepare: drone type/specs, performance and limits, operating manual, flight plan (procedure, area, crew), safety certificate (if required), pilot skill/experience proof, insurance proof (if required)",
+        "Apply for special flight approval on Drone One-Stop — together with flight approval if needed",
+        "Regional office → safety inspection → final approval",
+        "Fly only within the date, place and method on the approval"
+      ],
+      "time_ko": "신청일부터 30일 이내 검사(새 기술 검토 등 특별한 경우 90일) — 여유 있게",
+      "time_en": "Inspection within 30 days of application (90 days in special cases) — apply early",
+      "penalty_ko": "",
+      "penalty_en": "",
+      "links": [
+        { "label_ko": "생활법령 — 특별비행승인", "label_en": "Easy Law — Special flight approval", "url": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/3-1-2-4/parsed/content.view.html" },
+        { "label_ko": "드론 원스톱 민원서비스", "label_en": "Drone One-Stop", "url": "https://drone.onestop.go.kr/" }
+      ],
+      "search_ko": "드론 특별비행승인 야간비행 신청 서류",
+      "search_en": "Korea drone special flight approval night flying documents"
+    },
+    "pilot": {
+      "title_ko": "조종 자격 (조종자 증명)", "title_en": "Pilot certificate",
+      "when_ko": [
+        "최대이륙중량(배터리·카메라 포함) 기준",
+        "250 g 이하: 대상 아님 — 공역·고도·야간 규칙은 그대로",
+        "250 g 초과~2 kg: 4종 (온라인 교육)",
+        "2~7 kg: 3종 · 7~25 kg: 2종 · 25 kg 초과: 1종"
+      ],
+      "when_en": [
+        "Based on max take-off mass (battery and camera included)",
+        "250 g or less: not required — airspace, altitude and night rules still apply",
+        "Over 250 g up to 2 kg: class 4 (online course)",
+        "2–7 kg: class 3 · 7–25 kg: class 2 · over 25 kg: class 1"
+      ],
+      "who_ko": "한국교통안전공단",
+      "who_en": "Korea Transportation Safety Authority (TS)",
+      "steps_ko": [
+        "기체 라벨·설명서에서 최대이륙중량 확인",
+        "4종이면 한국교통안전공단 온라인 교육 이수 후 증명 발급",
+        "3종 이상은 교육·시험 과정을 공단 안내에서 확인"
+      ],
+      "steps_en": [
+        "Check the max take-off mass on the label or manual",
+        "Class 4: complete the TS online course and get the certificate",
+        "Class 3 and above: check the training and exam process with TS"
+      ],
+      "time_ko": "",
+      "time_en": "",
+      "penalty_ko": "",
+      "penalty_en": "",
+      "links": [
+        { "label_ko": "생활법령 — 조종자 증명", "label_en": "Easy Law — Pilot certificate", "url": "https://www.easylaw.go.kr/CSA/template/hwp/csm/1814/2-3-1-5/parsed/content.view.html" }
+      ],
+      "search_ko": "드론 4종 온라인 교육 한국교통안전공단",
+      "search_en": "Korea drone class 4 online course TS"
+    },
+    "register": {
+      "title_ko": "기체 신고", "title_en": "Drone registration",
+      "when_ko": [
+        "최대이륙중량 2 kg을 넘는 기체",
+        "무게와 관계없이 사업에 쓰는 기체",
+        "신고번호를 기체에 잘 보이게 표시"
+      ],
+      "when_en": [
+        "Drones with max take-off mass over 2 kg",
+        "Any drone used for business, regardless of weight",
+        "Show the registration number clearly on the drone"
+      ],
+      "who_ko": "한국교통안전공단(드론관리처) — 드론 원스톱으로 신고",
+      "who_en": "Korea Transportation Safety Authority — via Drone One-Stop",
+      "steps_ko": [
+        "드론 원스톱 → 장치신고",
+        "소유 증명, 제원·성능표, 기체 사진 등 제출",
+        "신고필증을 받고 신고번호를 기체에 표시"
+      ],
+      "steps_en": [
+        "Drone One-Stop → Device registration",
+        "Submit proof of ownership, specifications and photos",
+        "Receive the certificate and mark the number on the drone"
+      ],
+      "time_ko": "",
+      "time_en": "",
+      "penalty_ko": "신고 없이 비행: 6개월 이하 징역 또는 500만원 이하 벌금 · 번호 미표시: 과태료 최대 100만원",
+      "penalty_en": "Flying unregistered: up to 6 months in prison or KRW 5 million fine · number not shown: up to KRW 1 million",
+      "links": [
+        { "label_ko": "국토교통부 — 드론 제도 Q&A", "label_en": "MOLIT — Drone rules Q&A", "url": "https://www.molit.go.kr/USR/policyTarget/dtl.jsp?idx=584" },
+        { "label_ko": "드론 원스톱 민원서비스", "label_en": "Drone One-Stop", "url": "https://drone.onestop.go.kr/" }
+      ],
+      "search_ko": "드론 장치신고 방법 드론원스톱",
+      "search_en": "Korea drone registration Drone One-Stop"
+    },
+    "place": {
+      "title_ko": "장소 허가 (공원·문화유산 등)", "title_en": "Site permission (parks, heritage …)",
+      "when_ko": [
+        "비행 승인·항공촬영과 별개로, 땅이나 시설을 관리하는 곳의 허가가 따로 필요할 수 있음",
+        "예: 국립공원, 고궁·문화유산, 사유지, 행사장"
+      ],
+      "when_en": [
+        "Separate from flight approval and photography, the land or site manager may require its own permission",
+        "e.g. national parks, palaces and heritage sites, private land, event venues"
+      ],
+      "who_ko": "그 장소를 관리하는 기관·소유자",
+      "who_en": "The agency or owner that manages the site",
+      "steps_ko": [
+        "아래 「최신 안내 검색」으로 그 장소 이름 + 드론 촬영 허가를 찾아보기",
+        "관리 기관 누리집의 촬영 허가 안내를 따라 신청"
+      ],
+      "steps_en": [
+        "Use “Search latest guidance” below with the site name + drone permission",
+        "Apply following the site manager’s filming permission page"
+      ],
+      "time_ko": "",
+      "time_en": "",
+      "penalty_ko": "",
+      "penalty_en": "",
+      "links": [],
+      "search_ko": "{place} 드론 촬영 허가",
+      "search_en": "{place} drone filming permission"
+    }
+  }
+}

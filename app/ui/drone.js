@@ -5,6 +5,8 @@
  * 「비행 가능」·「비행하기 좋음」 같은 판정 문구는 쓰지 않는다. */
 import { t, lang, cityName } from "../i18n.js";
 import { esc, header } from "./dom.js";
+import { icon } from "../icons.js";
+import { localPlaces, remotePlaces, dedupePlaces, PLACE_SOURCE } from "../place-search.js";
 import { safeStorage } from "../state.js";
 import { tfetch, cacheGet, cachePut } from "../data.js";
 import { localNow } from "../core.js";
@@ -13,7 +15,7 @@ import { parseLatLon } from "./silhouette.js";
 import DZ, { countryOf } from "../drone-zones.js";
 import {
   ALT_MAX, ALT_DEFAULT, LIMIT_DEFAULT, LEVELS, clampAlt, clampLimit, omDroneUrl, shapeHourly,
-  overLimit, rowOver, nearestLevel, fmt, visKm, orderCountries,
+  overLimit, rowOver, nearestLevel, fmt, visKm, orderCountries, guideSearchUrl, shapeGuide, foreignGuide,
 } from "../drone-calc.js";
 
 const KEY = "pc:drone:v1";
@@ -25,7 +27,23 @@ const fin = (v) => typeof v === "number" && Number.isFinite(v);
 const loadSpots = () => { const a = readJson(SPOTS_KEY, []); return Array.isArray(a) ? a.filter((x) => x && fin(x.lat) && fin(x.lon) && typeof x.name === "string").slice(0, SPOTS_MAX) : []; };
 const r4 = (v) => Math.round(v * 1e4) / 1e4;
 
-let rulesP = null;
+let rulesP = null, guidesP = null;
+function loadGuides() {
+  if (!guidesP) guidesP = fetch("data/drone/guides.json").then((r) => { if (!r.ok) throw new Error("guides " + r.status); return r.json(); }).catch((e) => { guidesP = null; throw e; });
+  return guidesP;
+}
+/** 안내 시트 — 앱 대화상자 모양(배경 30%) 그대로, 길면 안에서 스크롤 */
+function openSheet(title, html, closeLabel) {
+  const wrap = document.createElement("div");
+  wrap.className = "sheet-wrap";
+  wrap.innerHTML = `<div class="sheet dr-guide" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dr-guide-body">${html}</div><button type="button" class="sheet-btn cancel" data-close>${esc(closeLabel)}</button></div>`;
+  const done = () => { wrap.remove(); document.removeEventListener("keydown", onKey); };
+  const onKey = (e) => { if (e.key === "Escape") done(); };
+  wrap.addEventListener("click", (e) => { if (e.target === wrap || e.target.closest("[data-close]")) done(); });
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(wrap);
+  wrap.querySelector("[data-close]")?.focus();
+}
 function loadRules() {
   if (!rulesP) rulesP = fetch("data/drone/rules.json").then((r) => { if (!r.ok) throw new Error("rules " + r.status); return r.json(); }).catch((e) => { rulesP = null; throw e; });
   return rulesP;
@@ -69,6 +87,8 @@ export function renderDrone(root, ctx) {
   root.innerHTML = header(t("shoot.drone"), { backLabel: t("back") }) + `<div class="pad dr">
     <section class="card dr-loc" aria-labelledby="dr-loc-h">
       <h3 class="card-h" id="dr-loc-h">${esc(t("dr.where"))}</h3>
+      <label class="search-box dr-search">${icon("search", { cls: "sm" })}<input type="search" id="dr-q" autocomplete="off" enterkeyhint="search" placeholder="${esc(t("dr.searchPh"))}" aria-label="${esc(t("dr.searchLabel"))}"></label>
+      <ul class="results dr-results" aria-live="polite" hidden></ul>
       <div class="dr-chips" role="group" aria-label="${esc(t("dr.cities"))}"></div>
       <div class="dr-chips dr-spots" role="group" aria-label="${esc(t("sil.mySpots"))}"></div>
       <div class="dr-row2">
@@ -130,7 +150,7 @@ export function renderDrone(root, ctx) {
       <div class="dr-banner dr-lv-${esc(lv)}" role="status"><b>${esc(r.label || "")}</b>
         <small>${esc(t("dr.zoneAt", { lat: P.lat.toFixed(4), lon: P.lon.toFixed(4), alt: P.alt }))}</small></div>
       ${partial}
-      ${kr ? `<div class="dr-two"><div><b>${esc(t("dr.approval"))}</b><small>${esc(t("dr.approvalNote"))}</small></div><div><b>${esc(t("dr.photo"))}</b><small>${esc(t("dr.photoNote"))}</small></div></div>` : ""}
+      ${kr ? `<div class="dr-two"><button type="button" data-guide="approval"><b>${esc(t("dr.approval"))} ›</b><small>${esc(t("dr.approvalNote"))}</small></button><button type="button" data-guide="photo"><b>${esc(t("dr.photo"))} ›</b><small>${esc(t("dr.photoNote"))}</small></button></div>` : `<button type="button" class="btn dr-howto" data-cguide="${esc(r.country || "")}">${esc(t("dr.howtoCountry"))}</button>`}
       ${items ? `<ul class="dr-items">${items}</ul>` : ""}
       ${notes ? `<ul class="dr-notes tiny">${notes}</ul>` : ""}
       ${links ? `<ul class="dr-links">${links}</ul>` : ""}
@@ -177,6 +197,35 @@ export function renderDrone(root, ctx) {
       <p class="muted tiny">${esc(t("dr.wxSrc"))}${at ? " · " + esc(t("dr.fetched", { t: `${String(at.getHours()).padStart(2, "0")}:${String(at.getMinutes()).padStart(2, "0")}` })) : ""}${wx.stale ? " · " + esc(t("dr.stale")) : ""}</p>`;
   }
 
+  /* ---- 허가·신고 안내 ---- */
+  const GUIDE_ORDER = ["approval", "photo", "special", "pilot", "register", "place"];
+  const guideRow = () => `<p class="tiny dr-gh">${esc(t("dr.howtoKR"))}</p><div class="dr-chips dr-guides">${GUIDE_ORDER.map((k) => `<button type="button" class="chip-btn dr-gbtn" data-guide="${k}">${esc(t("dr.g." + k))} ›</button>`).join("")}</div>`;
+  const linkList = (links) => links.length ? `<ul class="dr-links">${links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a></li>`).join("")}</ul>` : "";
+  const searchBtn = (q) => `<a class="btn dr-gsearch" href="${esc(guideSearchUrl(q, lang(), P.name))}" target="_blank" rel="noopener">${esc(t("dr.gSearch"))} ↗</a>`;
+  async function showGuide(key) {
+    let j; try { j = await loadGuides(); } catch { j = null; }
+    const g = shapeGuide(j?.guides?.[key], lang());
+    if (!g) return;
+    const ul = (a) => a.length ? `<ul>${a.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+    openSheet(g.title, `<h3>${esc(g.title)}</h3>
+      <h4>${esc(t("dr.gWhen"))}</h4>${ul(g.when)}
+      ${g.who ? `<h4>${esc(t("dr.gWho"))}</h4><p>${esc(g.who)}</p>` : ""}
+      <h4>${esc(t("dr.gSteps"))}</h4>${g.steps.length ? `<ol>${g.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : ""}
+      ${g.time ? `<h4>${esc(t("dr.gTime"))}</h4><p>${esc(g.time)}</p>` : ""}
+      ${g.penalty ? `<p class="dr-gpen">${esc(g.penalty)}</p>` : ""}
+      ${linkList(g.links)}${searchBtn(g.search)}
+      <p class="muted tiny">${esc(t("dr.gNote", { d: j.checkedAt }))}</p>`, t("close"));
+  }
+  async function showCountry(cc) {
+    let j; try { j = await loadRules(); } catch { j = null; }
+    const g = foreignGuide(j?.countries?.[cc], lang());
+    if (!g) { openSheet(t("dr.howtoCountry"), `<p>${esc(t("dr.gNone"))}</p>${searchBtn(`${cc} drone rules for visitors`)}`, t("close")); return; }
+    openSheet(g.title, `<h3>${esc(g.title)}</h3>${g.who ? `<p class="muted">${esc(g.who)}</p>` : ""}
+      <h4>${esc(t("dr.gSteps"))}</h4><ul>${g.steps.map((s) => `<li><span class="dr-topic">${esc(t("dr.topic." + s.topic))}</span> ${esc(s.text)} <a class="tiny" href="${esc(s.src)}" target="_blank" rel="noopener">${esc(t("dr.src"))}</a></li>`).join("")}</ul>
+      ${linkList(g.links)}${searchBtn(g.search)}
+      <p class="muted tiny">${esc(t("dr.gNote", { d: j.checkedAt }))}</p>`, t("close"));
+  }
+
   /* ---- 4. 규정 ---- */
   async function paintRules() {
     const my = seq, body = $(".dr-rules-body");
@@ -190,6 +239,7 @@ export function renderDrone(root, ctx) {
       const lis = c.bullets.map((b) => `<li><span class="dr-topic">${esc(t("dr.topic." + b.topic))}</span> ${esc(en ? b.en : b.ko)} <a class="tiny" href="${esc(b.src)}" target="_blank" rel="noopener">${esc(t("dr.src"))}</a></li>`).join("");
       const links = c.links.map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(en ? l.label_en : l.label_ko)} ↗</a></li>`).join("");
       return `<details class="dr-country"${cc === cur ? " open" : ""}><summary><b>${esc(en ? c.name_en : c.name_ko)}</b>${cc === cur ? ` <span class="chip">${esc(t("dr.here"))}</span>` : ""}<small class="muted">${esc(c.authority || "")}</small></summary>
+        ${cc === "KR" ? guideRow() : `<button type="button" class="chip-btn dr-gbtn" data-cguide="${esc(cc)}">${esc(t("dr.howtoBtn"))} ›</button>`}
         <ul class="dr-bullets">${lis}</ul><ul class="dr-links">${links}</ul>
         <p class="muted tiny">${esc(t("dr.checked", { d: j.checkedAt }))}</p></details>`;
     }).join("");
@@ -207,6 +257,9 @@ export function renderDrone(root, ctx) {
 
   root.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b || !root.contains(b)) return;
+    if (b.dataset.guide) { showGuide(b.dataset.guide); return; }
+    if (b.dataset.cguide != null) { showCountry(b.dataset.cguide); return; }
+    if (b.dataset.place != null) { const r = found[+b.dataset.place]; if (r) { closeResults(); setPos(r.lat, r.lon, r.name, null); } return; }
     if (b.dataset.city) { const c = cities.find((x) => x.id === b.dataset.city); if (c) setPos(c.lat, c.lon, cityName(c), c.id); }
     else if (b.dataset.spot != null) { const p = spots[+b.dataset.spot]; if (p) setPos(p.lat, p.lon, p.name); }
     else if (b.classList.contains("dr-addspot")) {
@@ -232,6 +285,32 @@ export function renderDrone(root, ctx) {
   alt.addEventListener("input", () => { $("#dr-alt-v").textContent = `${clampAlt(alt.value)} m`; });
   alt.addEventListener("change", () => { P.alt = clampAlt(alt.value); save(); seq++; paintLoc(); paintZone(); paintWx(); });
   $("#dr-limit").addEventListener("change", (e) => { P.limit = clampLimit(e.target.value); save(); e.target.value = P.limit; paintWx(); });
+
+  /* ---- 장소 검색 ---- */
+  let found = [], qseq = 0, qtm = 0;
+  const q = $("#dr-q"), ul = $(".dr-results");
+  const closeResults = () => { found = []; ul.innerHTML = ""; ul.hidden = true; q.value = ""; };
+  const drawResults = (list, loading) => {
+    found = list;
+    ul.hidden = !q.value.trim();
+    ul.innerHTML = list.map((r, i) => `<li><button type="button" class="result" data-place="${i}"><span class="r-n">${esc(r.name)}</span><span class="r-s muted">${esc(r.sub || "")}</span></button></li>`).join("")
+      + (loading ? `<li class="muted"><span class="spin sm" aria-hidden="true"></span> ${esc(t("search.searching"))}</li>` : "")
+      + (!loading && !list.length && q.value.trim() ? `<li class="muted">${esc(t("search.none"))}</li>` : "")
+      + (!loading && list.length ? `<li class="muted tiny">${esc(t("dr.searchSrc", { src: PLACE_SOURCE }))}</li>` : "");
+  };
+  q.addEventListener("input", () => {
+    const v = q.value.trim(), my = ++qseq, L = lang();
+    clearTimeout(qtm);
+    const local = localPlaces(v, L);
+    if (v.length < 2) { drawResults(local, false); return; }
+    drawResults(local, true);
+    qtm = setTimeout(async () => {
+      const remote = await remotePlaces(v, L);
+      if (my !== qseq || !root.isConnected) return;
+      drawResults(dedupePlaces([...local, ...remote]).slice(0, 12), false);
+    }, 700); // 입력이 멈춘 뒤 한 번만 (Nominatim 1초 1회 정책)
+  });
+  q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); q.blur(); } });
 
   refresh();
 }

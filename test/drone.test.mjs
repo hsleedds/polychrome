@@ -100,3 +100,33 @@ test("drone: 문구 — ko·en 모두 있고 「비행 가능」 단정이 없�
   for (const k of keys) assert.ok(!/비행\s*가능|비행하기 좋/.test(KO[k]), k);
   assert.equal(KO["dr.partial"], "정적 자료 — 원전·R구역·군 비행장 일부 미포함, 드론 원스톱에서 꼭 확인");
 });
+
+test("drone: 허가 안내 — guides.json 스키마·검색 주소", () => {
+  const G = JSON.parse(readFileSync(new URL("../data/drone/guides.json", import.meta.url), "utf8"));
+  for (const k of G.order) {
+    const g = G.guides[k]; assert.ok(g, k);
+    for (const L of ["ko", "en"]) {
+      const s = C.shapeGuide(g, L);
+      assert.ok(s.title && s.when.length && s.steps.length && s.search, k + L);
+      for (const l of s.links) assert.match(l.url, /^https:\/\//);
+    }
+    assert.ok(KO["dr.g." + k] && EN["dr.g." + k], "i18n " + k);
+  }
+  assert.equal(C.guideSearchUrl("{place} 드론 촬영 허가", "ko", "남한산성"), "https://search.naver.com/search.naver?query=" + encodeURIComponent("남한산성 드론 촬영 허가"));
+  assert.match(C.guideSearchUrl("x", "en"), /^https:\/\/www\.google\.com\/search\?q=x$/);
+  const f = C.foreignGuide(RULES.countries.NO, "ko");
+  assert.ok(f.steps.length && f.steps[0].topic === "foreigner" && f.links.length);
+});
+
+test("place-search: Nominatim 결과 모양·중복 제거", async () => {
+  const S = await import("../app/place-search.js");
+  const r = S.shapeNominatim([
+    { lat: "37.4787", lon: "127.1817", name: "남한산성", display_name: "남한산성, 남한산성면, 광주시, 경기도, 12345, 대한민국", osm_type: "way", osm_id: 1, address: { country_code: "kr" } },
+    { lat: "x", lon: "1" },
+  ]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].name, "남한산성"); assert.equal(r[0].country, "KR");
+  assert.equal(r[0].sub, "남한산성면, 광주시, 경기도");
+  const d = S.dedupePlaces([{ name: "A", lat: 1, lon: 1 }, { name: "B", lat: 1.001, lon: 1.001 }, { name: "A", lat: 1.02, lon: 1 }, { name: "C", lat: 2, lon: 2 }]);
+  assert.deepEqual(d.map((x) => x.name), ["A", "C"]);
+});

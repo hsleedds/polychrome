@@ -651,3 +651,20 @@ ul.plain { margin: 0; padding-left: 18px; font-size: 14px; }
 .dr-topic { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 6px; background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
 .dr-3d-btn { width: 100%; justify-content: center; min-height: 48px; }
 .dr-3d p { margin: 8px 0 0; }
+/* 드론: 장소 검색 · 허가 안내 */
+.dr-search { margin: 0 0 6px; }
+.dr-results[hidden] { display: none; }
+.dr-results { margin: 0 0 10px; max-height: 320px; overflow: auto; }
+.dr-two > button { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; text-align: left; min-height: 44px; color: var(--text); }
+.dr-two > button:active { background: var(--card); }
+.dr-howto { margin-top: 10px; width: 100%; }
+.dr-gh { margin: 4px 0 6px; color: var(--muted); }
+.dr-gbtn { margin: 0 0 8px; }
+.sheet.dr-guide { max-height: 85vh; display: flex; flex-direction: column; }
+.dr-guide-body { overflow: auto; -webkit-overflow-scrolling: touch; padding: 4px 6px 8px; font-size: 15px; line-height: 1.5; }
+.dr-guide-body h3 { margin: 6px 0 8px; font-size: 18px; }
+.dr-guide-body h4 { margin: 12px 0 4px; font-size: 14px; color: var(--muted); }
+.dr-guide-body ul, .dr-guide-body ol { margin: 0; padding-left: 20px; }
+.dr-guide-body li { margin: 3px 0; }
+.dr-gpen { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; }
+.dr-gsearch { display: block; text-align: center; margin: 12px 0 6px; }
