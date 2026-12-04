@@ -235,7 +235,7 @@ revoke all on function public.pc_update_weights() from public, anon, authenticat
 grant execute on function public.pc_update_weights() to service_role;
 
 -- 점수표 보기(익명 읽기 허용): 최근 30일 요약. 보기는 만든 사람 권한으로 실행되어 원본 표(RLS)를 직접 열지 않아도 됨
-create or replace view public.score_summary_30d as
+create or replace view public.score_summary_30d with (security_invoker = true) as
 select source, model, lead_bucket, win,
        count(distinct day)                                       as days,
        sum(hits) as hits, sum(misses) as misses, sum(false_alarms) as false_alarms, sum(correct_neg) as correct_neg,
@@ -259,7 +259,7 @@ where day >= (now() at time zone 'Asia/Seoul')::date - 30
 group by source, model, lead_bucket, win;
 
 -- 날짜별(최근 60일) — 관리자 적중률 화면의 추이 그래프용
-create or replace view public.score_summary_daily as
+create or replace view public.score_summary_daily with (security_invoker = true) as
 select day, source, model, lead_bucket, win, hits, misses, false_alarms, correct_neg,
        round((hits::numeric / nullif(hits + misses + false_alarms, 0)), 3) as csi,
        round((brier_sum / nullif(brier_n, 0))::numeric, 4) as brier,
@@ -267,4 +267,4 @@ select day, source, model, lead_bucket, win, hits, misses, false_alarms, correct
 from public.score_daily
 where day >= (now() at time zone 'Asia/Seoul')::date - 60;
 
-grant select on public.score_summary_30d, public.score_summary_daily to anon, authenticated;
+-- 앱(anon)에는 열지 않음: 관리자 화면은 서버 함수(admin, service role)로 읽음 (2026-12-04)
