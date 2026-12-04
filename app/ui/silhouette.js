@@ -2,7 +2,7 @@
  * 해·달의 하루 궤적(실제 각크기), 달 위상·밝은 가장자리 기울기, 시각 슬라이더·재생, 가림 색, 한 줄 요약.
  * 천문 계산이므로 SPEC 11(예보 아님)에 해당하지 않는다. 계산: core/sky-core.js · core/landmark-core.js · (있으면) core/terrain-core.js */
 import { t, lang } from "../i18n.js";
-import { esc, header } from "./dom.js";
+import { esc, header, actionSheet } from "./dom.js";
 import { S, sunPos, moonPos, moonPhaseName } from "../core.js";
 import { dateToLocal, localToDate, addDays } from "../format.js";
 import { safeStorage } from "../state.js";
@@ -773,8 +773,11 @@ export async function renderSilhouette(root, ctx) {
       repaintSpots(); refresh({ keepTime: true });
     } else if (b.dataset.spotDel != null) {
       const p = spots[+b.dataset.spotDel]; if (!p) return;
-      if (!confirm(t("sil.spotDelQ", { name: p.name }))) return;
-      spots.splice(+b.dataset.spotDel, 1); saveSpots(spots); repaintSpots();
+      const idx = +b.dataset.spotDel;
+      // 앱 대화창(배경 30%)으로 — 브라우저 기본 confirm 대신
+      actionSheet(t("sil.spotDelQ", { name: p.name }), [{ label: t("sil.spotDel", { name: p.name }), value: true, danger: true }], t("cancel")).then((ok) => {
+        if (!ok) return; spots.splice(idx, 1); saveSpots(spots); repaintSpots();
+      });
     } else if (b.dataset.spotAdd) {
       if (P.lat == null || P.lon == null) { sumEl.textContent = t("sil.badPos"); return; }
       $(".sil-askspot").hidden = true;

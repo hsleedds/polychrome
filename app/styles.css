@@ -273,8 +273,12 @@ ul.plain { margin: 0; padding-left: 18px; font-size: 14px; }
 #toast { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
   background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 12px; font-size: 14px; transition: all .25s; z-index: 20; max-width: 90vw; }
 #toast.on { opacity: 1; transform: translate(-50%, 0); }
-.sheet-wrap { position: fixed; inset: 0; background: rgba(10, 18, 40, .45); z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
-.sheet { width: 100%; max-width: 480px; background: var(--card); border-radius: 20px 20px 0 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+.sheet-wrap { position: fixed; inset: 0; background: transparent; z-index: 30; display: flex; align-items: flex-end; justify-content: center; }
+/* 대화창 배경 = 앱 바탕색 진하기 30% — 뒤 화면이 비쳐 보임 (HS 12-04 22:28, 모든 앱 기본값).
+   --dlg-blur 는 기본 0. 글자가 안 읽히면 진하기는 그대로 두고 흐림만 더하는 안(.dlg-blur)을 HS에게 제안 */
+:root { --dlg-alpha: 30%; --dlg-blur: 0px; }
+.dlg-blur { --dlg-blur: 14px; }
+.sheet { width: 100%; max-width: 480px; background: color-mix(in srgb, var(--bg) var(--dlg-alpha), transparent); -webkit-backdrop-filter: blur(var(--dlg-blur)); backdrop-filter: blur(var(--dlg-blur)); border-radius: 20px 20px 0 0; box-shadow: 0 -1px 0 var(--line); padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
 .sheet-title { text-align: center; color: var(--muted); font-size: 13px; padding: 6px 0 10px; }
 .sheet-btn { display: block; width: 100%; padding: 13px; border-radius: 12px; font-size: 16px; text-align: center; }
 .sheet-btn:hover { background: var(--bg); } .sheet-btn.danger { color: var(--verybad); } .sheet-btn.cancel { color: var(--muted); margin-top: 4px; }
