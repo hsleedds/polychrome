@@ -247,7 +247,7 @@ test("getWeather: 기상청 우선(한국) — 초단기 → 단기 → Open-Met
     assert.match(sourceBadge(res), /기상청 초단기 14:30 발표/);
     const vm = buildVM(city, res, null, null);
     const dh = dailyHTML(vm, "metric", city.id);
-    assert.match(dh, /class="dr-src"[^>]*>기상청</);
+    assert.doesNotMatch(dh, /class="dr-src"[^>]*>기상청</); // 첫 줄(오늘)은 메인 카드 출처와 겹쳐 생략 (HS 12-06)
     assert.match(dh, /class="dr-src"[^>]*>Open-Meteo</);
   } finally { WCg().config({ kma: () => false }); }
 });

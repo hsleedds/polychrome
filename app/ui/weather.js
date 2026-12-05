@@ -17,6 +17,12 @@ export function srcNowOf(res) {
   return H.src[nowIndex(H.time, localNow(tz))] || null;
 }
 /** 머리줄 출처 배지: 지금 시간 값의 출처 */
+/** 날씨 화면 머리: 출처는 메인 카드 「출처: …」에 이미 있으니(HS 12-06) 오래된 자료 경고만 */
+export function staleBadge(res) {
+  if (!res || !res.stale) return "";
+  const age = Math.round((Date.now() - res.at) / 6e4);
+  return `<span class="stale">${esc(t("src.stale", { min: age }))}</span>`;
+}
 export function sourceBadge(res) {
   if (!res) return "";
   const k = srcNowOf(res);
@@ -105,7 +111,7 @@ export function dailyHTML(vm, units, cityId) {
   for (let k = 0; k < n; k++) {
     const d = vm.di + k, ymd = D.time[d];
     const ds = D.src?.[d] ? dailySrcLabel(D.src[d]) : null;
-    const srcTag = ds && ds !== lastSrc ? `<small class="dr-src"${D.derived?.[d] ? ` title="${esc(t("fsrc.derived"))}"` : ""}>${esc(ds)}</small>` : "";
+    const srcTag = ds && k > 0 && ds !== lastSrc ? `<small class="dr-src"${D.derived?.[d] ? ` title="${esc(t("fsrc.derived"))}"` : ""}>${esc(ds)}</small>` : "";
     if (ds) lastSrc = ds;
     const pp = D.precipitation_probability_max?.[d], ps = D.precipitation_sum?.[d];
     const wet = isWet(pp, ps);
@@ -304,12 +310,12 @@ function pageShell(p, k, ctx) {
   const peek = peekWeather(c);
   let body = skeleton();
   if (peek) { try { body = pageBody(buildVM(c, peek, null, peekModels(c)), ctx.store.get().units); } catch { /* */ } }
-  return `<section class="page" data-city="${esc(c.id)}" aria-label="${esc(cityName(c))}"><header class="page-head"><h2>${main ? `<span class="star" aria-label="${esc(t("city.main"))}">${icon("star", { cls: "sm" })}</span>` : ""}${esc(cityName(c))}</h2><span class="ph-src">${peek ? sourceBadge(peek) : ""}</span></header><div class="page-body">${body}</div></section>`;
+  return `<section class="page" data-city="${esc(c.id)}" aria-label="${esc(cityName(c))}"><header class="page-head"><h2>${main ? `<span class="star" aria-label="${esc(t("city.main"))}">${icon("star", { cls: "sm" })}</span>` : ""}${esc(cityName(c))}</h2><span class="ph-src">${peek ? staleBadge(peek) : ""}</span></header><div class="page-body">${body}</div></section>`;
 }
 
 function fillCity(el, city, ctx, units, isMain) {
   const body = el.querySelector(".page-body"), src = el.querySelector(".ph-src");
-  const update = (vm) => { body.innerHTML = pageBody(vm, units); src.innerHTML = sourceBadge(vm.res); };
+  const update = (vm) => { body.innerHTML = pageBody(vm, units); src.innerHTML = staleBadge(vm.res); };
   loadCity(city, { onUpdate: update }).then((vm) => { if (isMain) loadModels(city, vm.res, vm.air, update); })
     .catch(() => { if (!peekWeather(city)) body.innerHTML = errorBox(city.id); else toast(t("error.offline")); });
 }
@@ -320,7 +326,7 @@ function fillGps(el, ctx, units) {
   ctx.getGpsCity().then((city) => {
     if (!city) { body.innerHTML = `<section class="card"><p>${esc(t("gps.denied"))}</p></section>`; return; }
     el.querySelector("h2").innerHTML = `${icon("pin", { cls: "sm" })} ${esc(t("gps.title"))} <small class="muted">${city.lat.toFixed(3)}, ${city.lon.toFixed(3)}</small>`;
-    const update = (vm) => { body.innerHTML = pageBody(vm, units).replaceAll(`#/city/${city.id}`, "#/city/gps"); src.innerHTML = sourceBadge(vm.res); };
+    const update = (vm) => { body.innerHTML = pageBody(vm, units).replaceAll(`#/city/${city.id}`, "#/city/gps"); src.innerHTML = staleBadge(vm.res); };
     loadCity(city, { onUpdate: update }).catch(() => { body.innerHTML = errorBox("gps"); });
   });
 }
@@ -343,7 +349,7 @@ function renderA(root, ctx) {
     <div class="a-extra"></div>
     <p class="muted tiny center">${esc(t("layoutA.hint"))}</p></div>`;
   const mainEl = root.querySelector(".a-main"), extra = root.querySelector(".a-extra"), src = root.querySelector(".ph-src");
-  const upd = (vm) => { mainEl.innerHTML = mainCardHTML(vm, units); extra.innerHTML = adaptiveHTML(vm, units) + asPublishedNote(); src.innerHTML = sourceBadge(vm.res); };
+  const upd = (vm) => { mainEl.innerHTML = mainCardHTML(vm, units); extra.innerHTML = adaptiveHTML(vm, units) + asPublishedNote(); src.innerHTML = staleBadge(vm.res); };
   loadCity(main, { onUpdate: upd }).then((vm) => loadModels(main, vm.res, vm.air, upd)).catch(() => { mainEl.innerHTML = errorBox(main.id); });
   for (const c of others) {
     const cell = root.querySelector(`.cell[data-id="${CSS.escape(c.id)}"] .cell-body`);
