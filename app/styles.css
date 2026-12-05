@@ -99,7 +99,9 @@ body[data-screen=weather] { overflow: hidden; height: 100dvh; }
 
 /* ---- 메인 카드 ---- */
 .main-card { position: relative; overflow: hidden; border-radius: 22px; padding: 18px 18px 12px; margin: 0 0 12px; color: var(--on-navy);
-  background: linear-gradient(155deg, color-mix(in srgb, var(--navy-2) var(--panel-alpha), transparent), color-mix(in srgb, var(--navy) var(--panel-alpha), transparent) 70%); --occ: var(--navy); --muted: var(--on-navy-muted); cursor: pointer; }
+  background: linear-gradient(155deg, var(--navy-2), var(--navy) 70%); --occ: var(--navy); --muted: var(--on-navy-muted); cursor: pointer; }
+/* 어두운 화면: 메인 카드도 30%(HS 12-06). 밝은 화면에서는 흰 글자가 안 보여 원래 진하기 유지 */
+@media (prefers-color-scheme: dark) { .main-card { background: linear-gradient(155deg, color-mix(in srgb, var(--navy-2) var(--panel-alpha), transparent), color-mix(in srgb, var(--navy) var(--panel-alpha), transparent) 70%); } }
 .main-card::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--rainbow); }
 .main-card.skel { min-height: 240px; display: grid; place-items: center; text-align: center; cursor: default; }
 .main-card.skel .spin { border-color: rgba(255,255,255,.25); border-top-color: #fff; margin: 0 auto 8px; }
