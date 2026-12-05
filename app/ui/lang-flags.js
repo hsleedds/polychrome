@@ -56,7 +56,7 @@ export function flagRow(current) {
 export function mountLangButton(host, current, onPick) {
   const wrap = document.createElement("div");
   wrap.className = "lang-pop";
-  wrap.innerHTML = `<button type="button" class="lang-home" aria-haspopup="menu" aria-expanded="false" title="Language">${flagSvg(current, 26)}</button>
+  wrap.innerHTML = `<button type="button" class="lang-home" aria-haspopup="menu" aria-expanded="false" title="Language">${flagSvg(current, 24)}</button>
     <div class="lang-menu" role="menu" hidden>${LANGS.map((l) => `<button type="button" class="flag-btn${l.code === current ? " on" : ""}" role="menuitemradio" aria-checked="${l.code === current}" data-lang="${l.code}" lang="${l.code}" title="${l.label}" aria-label="${l.label}">${flagSvg(l.code, 30)}</button>`).join("")}</div>`;
   const btn = wrap.querySelector(".lang-home"), menu = wrap.querySelector(".lang-menu");
   const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); };
