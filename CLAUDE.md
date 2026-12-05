@@ -6,8 +6,8 @@
 ## 현재 상태
 - 사진가 중심 세계 날씨 웹앱. 앱 이름 **RainCatch**(내부 이름 Polychrome). 빌드 없는 순수 ES 모듈 + `core/*.js`(UMD).
 - 화면: 날씨(A/B 배치) · 출사(출사 예보 · 촬영 라인 · 해·달 맞추기[실루엣/3D/드론뷰] · 오로라[실시간 카메라] · 드론[장소 검색·공역·허가 안내] · 화산·지진) · 설정.
-- **언어 6개**(12-06): 한국어·English·日本語·简体中文·Español·Français. 국기 동그라미 버튼(날씨 화면 왼쪽 위 + 설정). 빠진 문구는 영어→한국어 순으로 채움. `_ko/_en` 두 칸 자료는 한국어가 아니면 영어(`dataLang()`).
-- **시작 화면**(12-06): 로고·이름을 화면 위쪽 3분의 1 가운데에, 최소 1.2초 + 0.35초 사라짐, 탭하면 건너뜀, 최대 4초. 로고 = HS가 확정한 「물방울 속 무지개·빛」 이미지(디자인 아티팩트 「Polychrome 아이콘 시안」의 원본 1024px, 수정 없이 사용) → `app/icons/logo-512.jpg`(시작 화면), `apple-touch-icon.png`·`icon-192.png`·`favicon-64.png`. `favicon.svg`는 옛 임시 아이콘(안 씀).
+- **언어 6개**(12-06): 한국어·English·日本語·简体中文·Español·Français. 국기 동그라미 버튼(날씨 화면 오른쪽 위 21px + 설정; 한국은 태극 무늬만). 빠진 문구는 영어→한국어 순으로 채움. `_ko/_en` 두 칸 자료는 한국어가 아니면 영어(`dataLang()`).
+- **시작 화면**(12-06): 로고·이름을 화면 위쪽 3분의 1 가운데에, 3.5초 + 0.35초 사라짐(HS 12-06), 탭하면 건너뜀, 최대 6초. 로고 = HS가 확정한 「물방울 속 무지개·빛」 이미지(디자인 아티팩트 「Polychrome 아이콘 시안」의 원본 1024px, 수정 없이 사용) → `app/icons/logo-512.jpg`(시작 화면), `apple-touch-icon.png`·`icon-192.png`·`favicon-64.png`. `favicon.svg`는 옛 임시 아이콘(안 씀).
 - 서버(Supabase **polychrome**, 서울): `golfwx` 가동(12-05, Roundcast·ShotLab용 골프장 날씨). 그 밖의 함수(air·collect·observe·score·aurora·admin·quakes·places)는 아직 배포 전.
 
 ## 확정 결정과 이유

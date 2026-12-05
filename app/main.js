@@ -133,8 +133,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------- 시작 화면 ---------- */
-// 최소 1.2초 보여 주고(로고를 알아볼 시간), 앱 첫 화면이 준비되면 0.35초 동안 사라짐. 최대 4초(index.html).
-const SPLASH_MIN_MS = 1200;
+// 3.5초 보여 주고 0.35초 동안 사라짐(HS 12-06). 앱 준비가 늦어도 최대 6초(index.html). 탭하면 건너뜀.
+const SPLASH_MIN_MS = 3500; // HS 12-06: 3.5초
 function hideSplash() {
   const s = document.getElementById("splash"); if (!s) return;
   const wait = Math.max(0, SPLASH_MIN_MS - (Date.now() - (window.__splashT0 || 0)));

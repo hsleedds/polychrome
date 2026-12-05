@@ -12,21 +12,10 @@ const star = (cx, cy, r, rot = 0) => {
 };
 // 32×32 칸, 가운데 원으로 잘라 씀
 const BODY = {
-  ko: () => {
-    // 태극 + 건곤감리(간단히: 막대 3줄을 대각선 네 곳에)
-    const tri = (ang, pat) => {
-      const bars = pat.map((full, i) => {
-        const y = -2.6 + i * 2.6;
-        return full ? `<rect x="-3.2" y="${y - 0.8}" width="6.4" height="1.6"/>`
-          : `<rect x="-3.2" y="${y - 0.8}" width="2.7" height="1.6"/><rect x="0.5" y="${y - 0.8}" width="2.7" height="1.6"/>`;
-      }).join("");
-      return `<g transform="rotate(${ang} 16 16) translate(16 4.6)" fill="#111">${bars}</g>`;
-    };
-    return `<rect width="32" height="32" fill="#fff"/>
-      <g transform="rotate(33.7 16 16)"><circle cx="16" cy="16" r="6.4" fill="#0047A0"/><path d="M9.6 16a6.4 6.4 0 0 1 12.8 0z" fill="#CD2E3A"/>
-      <circle cx="12.8" cy="16" r="3.2" fill="#CD2E3A"/><circle cx="19.2" cy="16" r="3.2" fill="#0047A0"/></g>
-      ${tri(-56.3, [1, 1, 1])}${tri(56.3, [0, 1, 0])}${tri(123.7, [0, 0, 0])}${tri(236.3, [1, 0, 1])}`;
-  },
+  // 한국: 태극 무늬만 (HS 12-06) — 작은 동그라미에서는 건곤감리가 점처럼 뭉개져서 뺌
+  ko: () => `<rect width="32" height="32" fill="#fff"/>
+      <g transform="rotate(33.7 16 16)"><circle cx="16" cy="16" r="11" fill="#0047A0"/><path d="M5 16a11 11 0 0 1 22 0z" fill="#CD2E3A"/>
+      <circle cx="10.5" cy="16" r="5.5" fill="#CD2E3A"/><circle cx="21.5" cy="16" r="5.5" fill="#0047A0"/></g>`,
   en: () => {
     let s = `<rect width="32" height="32" fill="#fff"/>`;
     for (let i = 0; i < 7; i++) s += `<rect y="${i * 32 / 6.5}" width="32" height="${32 / 13}" fill="#B22234"/>`;
@@ -49,15 +38,15 @@ export function flagSvg(code, size = 28) {
 
 /** 국기 버튼 줄 (설정 화면 등) — 누르면 data-set="lang" data-v=코드 */
 export function flagRow(current) {
-  return `<div class="lang-flags" role="radiogroup">${LANGS.map((l) => `<button type="button" class="flag-btn${l.code === current ? " on" : ""}" role="radio" aria-checked="${l.code === current}" data-set="lang" data-v="${l.code}" lang="${l.code}" title="${l.label}">${flagSvg(l.code, 34)}<span>${l.label}</span></button>`).join("")}</div>`;
+  return `<div class="lang-flags" role="radiogroup">${LANGS.map((l) => `<button type="button" class="flag-btn${l.code === current ? " on" : ""}" role="radio" aria-checked="${l.code === current}" data-set="lang" data-v="${l.code}" lang="${l.code}" title="${l.label}">${flagSvg(l.code, 23)}<span>${l.label}</span></button>`).join("")}</div>`;
 }
 
 /** 화면 위 작은 동그라미 버튼 + 펼치는 국기 메뉴. onPick(code) */
 export function mountLangButton(host, current, onPick) {
   const wrap = document.createElement("div");
   wrap.className = "lang-pop";
-  wrap.innerHTML = `<button type="button" class="lang-home" aria-haspopup="menu" aria-expanded="false" title="Language">${flagSvg(current, 24)}</button>
-    <div class="lang-menu" role="menu" hidden>${LANGS.map((l) => `<button type="button" class="flag-btn${l.code === current ? " on" : ""}" role="menuitemradio" aria-checked="${l.code === current}" data-lang="${l.code}" lang="${l.code}" title="${l.label}" aria-label="${l.label}">${flagSvg(l.code, 30)}</button>`).join("")}</div>`;
+  wrap.innerHTML = `<button type="button" class="lang-home" aria-haspopup="menu" aria-expanded="false" title="Language">${flagSvg(current, 21)}</button>
+    <div class="lang-menu" role="menu" hidden>${LANGS.map((l) => `<button type="button" class="flag-btn${l.code === current ? " on" : ""}" role="menuitemradio" aria-checked="${l.code === current}" data-lang="${l.code}" lang="${l.code}" title="${l.label}" aria-label="${l.label}">${flagSvg(l.code, 20)}</button>`).join("")}</div>`;
   const btn = wrap.querySelector(".lang-home"), menu = wrap.querySelector(".lang-menu");
   const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); document.removeEventListener("click", outside, true); };
   const outside = (e) => { if (!wrap.contains(e.target)) close(); };

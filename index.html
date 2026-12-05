@@ -17,7 +17,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app/styles.css">
 <style>
-/* 시작 화면: 로고·이름을 화면 위쪽 3분의 1 높이 가운데에. 최소 1.2초, 앱 준비되면 0.35초 동안 사라짐(main.js hideSplash). 탭하면 바로 넘어감 */
+/* 시작 화면: 로고·이름을 화면 위쪽 3분의 1 높이 가운데에. 3.5초 뒤 0.35초 동안 사라짐(main.js hideSplash). 탭하면 바로 넘어감 */
 #splash{position:fixed;inset:0;z-index:1000;background:radial-gradient(120% 80% at 50% 30%,#0d1736 0%,#050a1a 70%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(33.3vh - 86px);gap:16px;transition:opacity .35s ease}
 #splash img{width:120px;height:120px;border-radius:27px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);animation:spl-in .5s ease-out both}
 #splash b{font:700 28px/1.1 "Noto Sans KR",system-ui,sans-serif;letter-spacing:.02em;color:#eaf0ff;animation:spl-in .5s .12s ease-out both}
@@ -34,7 +34,7 @@
 </head>
 <body>
 <div id="splash" role="img" aria-label="RainCatch"><img src="app/icons/logo-512.jpg" width="120" height="120" alt="" decoding="sync" fetchpriority="high"><b>RainCatch</b></div>
-<script>window.__splashT0=Date.now();(function(){var s=document.getElementById("splash");s.addEventListener("click",function(){s.classList.add("out");setTimeout(function(){s.remove()},400)});setTimeout(function(){if(s.isConnected){s.classList.add("out");setTimeout(function(){s.remove()},400)}},4000)})();</script>
+<script>window.__splashT0=Date.now();(function(){var s=document.getElementById("splash");s.addEventListener("click",function(){s.classList.add("out");setTimeout(function(){s.remove()},400)});setTimeout(function(){if(s.isConnected){s.classList.add("out");setTimeout(function(){s.remove()},400)}},6000)})();</script>
 <a class="skip" href="#screen">본문으로</a>
 <main id="screen" tabindex="-1"><div class="boot"><div class="spin" aria-hidden="true"></div></div></main>
 <nav id="tabs" class="tabs" aria-label="메뉴"></nav>
