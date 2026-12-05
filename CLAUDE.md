@@ -7,7 +7,7 @@
 - 사진가 중심 세계 날씨 웹앱. 앱 이름 **RainCatch**(내부 이름 Polychrome). 빌드 없는 순수 ES 모듈 + `core/*.js`(UMD).
 - 화면: 날씨(A/B 배치) · 출사(출사 예보 · 촬영 라인 · 해·달 맞추기[실루엣/3D/드론뷰] · 오로라[실시간 카메라] · 드론[장소 검색·공역·허가 안내] · 화산·지진) · 설정.
 - **언어 6개**(12-06): 한국어·English·日本語·简体中文·Español·Français. 국기 동그라미 버튼(날씨 화면 왼쪽 위 + 설정). 빠진 문구는 영어→한국어 순으로 채움. `_ko/_en` 두 칸 자료는 한국어가 아니면 영어(`dataLang()`).
-- **시작 화면**(12-06): 로고·이름을 화면 위쪽 3분의 1 가운데에, 최소 1.2초 + 0.35초 사라짐, 탭하면 건너뜀, 최대 4초. 로고는 지금 favicon(무지개 물방울) — HS 로고 파일이 오면 `index.html #splash` 와 `app/icons/favicon.svg` 교체.
+- **시작 화면**(12-06): 로고·이름을 화면 위쪽 3분의 1 가운데에, 최소 1.2초 + 0.35초 사라짐, 탭하면 건너뜀, 최대 4초. 로고 = HS가 확정한 「물방울 속 무지개·빛」 이미지(디자인 아티팩트 「Polychrome 아이콘 시안」의 원본 1024px, 수정 없이 사용) → `app/icons/logo-512.jpg`(시작 화면), `apple-touch-icon.png`·`icon-192.png`·`favicon-64.png`. `favicon.svg`는 옛 임시 아이콘(안 씀).
 - 서버(Supabase **polychrome**, 서울): `golfwx` 가동(12-05, Roundcast·ShotLab용 골프장 날씨). 그 밖의 함수(air·collect·observe·score·aurora·admin·quakes·places)는 아직 배포 전.
 
 ## 확정 결정과 이유
@@ -23,7 +23,7 @@
 - Supabase: 표·함수 **추가**는 apply_migration으로 바로, 삭제·변경·Edge Function 배포는 HS 확인 먼저. 비밀 키는 대시보드 Secrets에만.
 
 ## 다음 할 일
-1. HS 로고 파일 받아 시작 화면·아이콘 교체.
+1. 앱 설치 아이콘(manifest)·스토어용 크기는 출시 때.
 2. 대화창 흐림(14px) 결정 · Open-Meteo 상용 구독(출시 전 필수).
 3. 키 받으면: 카카오(장소 검색·지도) · MapTiler · VWorld · GIS건물통합정보 · API허브(과거 예보로 정확도 학습).
 4. 남은 서버 함수 배포(HS 승인).

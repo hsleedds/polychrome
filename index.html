@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#f4f6fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1a33" media="(prefers-color-scheme: dark)">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="app/icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="app/icons/favicon-64.png" type="image/png">
+<link rel="apple-touch-icon" href="app/icons/apple-touch-icon.png">
+<link rel="preload" as="image" href="app/icons/logo-512.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://api.open-meteo.com" crossorigin>
@@ -16,14 +18,12 @@
 <link rel="stylesheet" href="app/styles.css">
 <style>
 /* 시작 화면: 로고·이름을 화면 위쪽 3분의 1 높이 가운데에. 최소 1.2초, 앱 준비되면 0.35초 동안 사라짐(main.js hideSplash). 탭하면 바로 넘어감 */
-#splash{position:fixed;inset:0;z-index:1000;background:#0f1a33;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(33.3vh - 78px);gap:16px;transition:opacity .35s ease}
-@media (prefers-color-scheme: light){#splash{background:#f4f6fb}}
-#splash svg{width:104px;height:104px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.25));animation:spl-in .5s ease-out both}
+#splash{position:fixed;inset:0;z-index:1000;background:radial-gradient(120% 80% at 50% 30%,#0d1736 0%,#050a1a 70%);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:calc(33.3vh - 86px);gap:16px;transition:opacity .35s ease}
+#splash img{width:120px;height:120px;border-radius:27px;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06);animation:spl-in .5s ease-out both}
 #splash b{font:700 28px/1.1 "Noto Sans KR",system-ui,sans-serif;letter-spacing:.02em;color:#eaf0ff;animation:spl-in .5s .12s ease-out both}
-@media (prefers-color-scheme: light){#splash b{color:#14213d}}
 #splash.out{opacity:0;pointer-events:none}
 @keyframes spl-in{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion: reduce){#splash svg,#splash b{animation:none}#splash{transition:none}}
+@media (prefers-reduced-motion: reduce){#splash img,#splash b{animation:none}#splash{transition:none}}
 </style>
 <script src="core/weather-core.js"></script>
 <script src="core/sky-core.js"></script>
@@ -33,7 +33,7 @@
 <script type="module" src="app/drone-zones.js"></script>
 </head>
 <body>
-<div id="splash" role="img" aria-label="RainCatch"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="spr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5b7cfa"/><stop offset=".25" stop-color="#3fb6e0"/><stop offset=".5" stop-color="#4cc38a"/><stop offset=".72" stop-color="#f2c94c"/><stop offset="1" stop-color="#eb5c7f"/></linearGradient></defs><rect width="64" height="64" rx="14" fill="#1d3a8a"/><path d="M32 10C26 20 17 29 17 39a15 15 0 0 0 30 0c0-10-9-19-15-29z" fill="url(#spr)"/></svg><b>RainCatch</b></div>
+<div id="splash" role="img" aria-label="RainCatch"><img src="app/icons/logo-512.jpg" width="120" height="120" alt="" decoding="sync" fetchpriority="high"><b>RainCatch</b></div>
 <script>window.__splashT0=Date.now();(function(){var s=document.getElementById("splash");s.addEventListener("click",function(){s.classList.add("out");setTimeout(function(){s.remove()},400)});setTimeout(function(){if(s.isConnected){s.classList.add("out");setTimeout(function(){s.remove()},400)}},4000)})();</script>
 <a class="skip" href="#screen">본문으로</a>
 <main id="screen" tabindex="-1"><div class="boot"><div class="spin" aria-hidden="true"></div></div></main>
