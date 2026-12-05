@@ -98,30 +98,58 @@ export const pct = (v) => (v == null || isNaN(v) ? "–" : Math.round(v) + "%");
 const WD_KO = ["일", "월", "화", "수", "목", "금", "토"];
 const WD_EN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export function weekdayIdx(ymd) { return new Date(Date.parse(ymd + "T12:00:00Z")).getUTCDay(); }
-export function weekdayName(ymd, lang) { const i = weekdayIdx(ymd); return lang === "en" ? WD_EN[i] : WD_KO[i]; }
+/* 한국어·영어는 직접, 그 밖의 언어(ja·zh·es·fr)는 Intl. 날짜는 UTC 정오 기준으로만 계산(시간대 영향 없음) */
+const LOC = { ja: "ja-JP", zh: "zh-CN", es: "es-ES", fr: "fr-FR" };
+const ixf = new Map();
+function ix(lang, opt) {
+  const k = lang + JSON.stringify(opt);
+  let f = ixf.get(k);
+  if (!f) { f = new Intl.DateTimeFormat(LOC[lang] || "en-US", { timeZone: "UTC", ...opt }); ixf.set(k, f); }
+  return f;
+}
+const noon = (ymd) => new Date(Date.parse(ymd + "T12:00:00Z"));
+const cap = (x) => (x ? x.charAt(0).toUpperCase() + x.slice(1) : x);
+const REL = {
+  ja: ["今日", "明日"], zh: ["今天", "明天"], es: ["Hoy", "Mañana"], fr: ["Aujourd’hui", "Demain"],
+};
+export function weekdayName(ymd, lang) {
+  const i = weekdayIdx(ymd);
+  if (lang === "ko") return WD_KO[i];
+  if (lang === "en" || !LOC[lang]) return WD_EN[i];
+  return cap(ix(lang, { weekday: "short" }).format(noon(ymd)).replace(/\.$/, ""));
+}
 export function weekdayFull(ymd, lang) {
   const i = weekdayIdx(ymd);
-  return lang === "en" ? ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][i] : WD_KO[i] + "요일";
+  if (lang === "ko") return WD_KO[i] + "요일";
+  if (lang === "en" || !LOC[lang]) return ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][i];
+  return cap(ix(lang, { weekday: "long" }).format(noon(ymd)));
 }
 /** 오늘/내일/요일 */
 export function dayLabel(ymd, todayYmd, lang) {
-  if (ymd === todayYmd) return lang === "en" ? "Today" : "오늘";
-  if (ymd === addDays(todayYmd, 1)) return lang === "en" ? "Tomorrow" : "내일";
+  const r = lang === "ko" ? ["오늘", "내일"] : REL[lang] || ["Today", "Tomorrow"];
+  if (ymd === todayYmd) return r[0];
+  if (ymd === addDays(todayYmd, 1)) return r[1];
   return weekdayName(ymd, lang);
 }
 export function monthDay(ymd, lang) {
   const m = +ymd.slice(5, 7), d = +ymd.slice(8, 10);
-  if (lang === "en") return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1] + " " + d;
-  return `${m}월 ${d}일`;
+  if (lang === "ko") return `${m}월 ${d}일`;
+  if (lang === "en" || !LOC[lang]) return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1] + " " + d;
+  return ix(lang, { month: "short", day: "numeric" }).format(noon(ymd));
 }
-/** "오후 3시" / "3 PM" (시간만) */
+/** "오후 3시" / "3 PM" / "15時" / "15 h" (시간만) */
 export function hourLabel(s, lang, short = false) {
   const h = hourOf(s);
-  if (lang === "en") { const h12 = h % 12 || 12; return h12 + (short ? (h < 12 ? "a" : "p") : (h < 12 ? " AM" : " PM")); }
-  if (short) return h + "시";
-  if (h === 0) return "자정";
-  if (h === 12) return "정오";
-  return (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시";
+  if (lang === "ko") {
+    if (short) return h + "시";
+    if (h === 0) return "자정";
+    if (h === 12) return "정오";
+    return (h < 12 ? "오전 " : "오후 ") + (h % 12 || 12) + "시";
+  }
+  if (lang === "ja") return h + "時";
+  if (lang === "zh") return h + (short ? "时" : ":00");
+  if (lang === "es" || lang === "fr") return short ? h + "h" : (lang === "fr" ? h + " h" : h + ":00");
+  const h12 = h % 12 || 12; return h12 + (short ? (h < 12 ? "a" : "p") : (h < 12 ? " AM" : " PM"));
 }
 /** "14:05" */
 export const hhmm = (s) => (s ? String(s).slice(11, 16) : "–");
@@ -131,7 +159,7 @@ export function relTime(s, nowStr, lang) {
   const d = ymdOf(s), today = ymdOf(nowStr);
   const hl = hourLabel(s, lang);
   if (d === today) return hl;
-  if (d === addDays(today, 1)) return (lang === "en" ? "tomorrow " : "내일 ") + hl;
+  if (d === addDays(today, 1)) return (lang === "ko" ? "내일 " : (REL[lang] || ["", "tomorrow"])[1].toLowerCase() + " ") + hl;
   return weekdayName(d, lang) + " " + hl;
 }
 /** Date → 도시 현지 "HH:MM" */

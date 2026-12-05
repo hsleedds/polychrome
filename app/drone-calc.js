@@ -129,7 +129,7 @@ export function orderCountries(cur) {
 /** 「최신 안내 검색」 주소 — 한국어는 네이버, 그 밖은 구글. {place}는 장소 이름으로 바꿈 */
 export function guideSearchUrl(q, lang, place = "") {
   const text = String(q || "").replace("{place}", place || "").replace(/\s+/g, " ").trim();
-  return lang === "en"
+  return lang !== "ko"
     ? `https://www.google.com/search?q=${encodeURIComponent(text)}`
     : `https://search.naver.com/search.naver?query=${encodeURIComponent(text)}`;
 }
@@ -137,7 +137,7 @@ export function guideSearchUrl(q, lang, place = "") {
 /** 한국 안내 하나 → 화면용 모양 */
 export function shapeGuide(g, lang) {
   if (!g) return null;
-  const en = lang === "en", pick = (k) => g[k + (en ? "_en" : "_ko")];
+  const en = lang !== "ko", pick = (k) => g[k + (en ? "_en" : "_ko")];
   return {
     title: pick("title"), when: pick("when") || [], who: pick("who") || "", steps: pick("steps") || [],
     time: pick("time") || "", penalty: pick("penalty") || "",
@@ -150,7 +150,7 @@ const FOREIGN_TOPICS = ["foreigner", "registration", "pilot", "permission", "alt
 /** 다른 나라: rules.json 요약에서 「방법」에 해당하는 항목만 골라 안내 모양으로 */
 export function foreignGuide(c, lang) {
   if (!c) return null;
-  const en = lang === "en";
+  const en = lang !== "ko";
   const steps = FOREIGN_TOPICS.flatMap((tp) => (c.bullets || []).filter((b) => b.topic === tp).map((b) => ({ topic: tp, text: en ? b.en : b.ko, src: b.src })));
   return {
     title: en ? c.name_en : c.name_ko, who: c.authority || "", steps,

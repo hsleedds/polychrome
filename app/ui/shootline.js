@@ -86,7 +86,7 @@ export async function renderShootLine(root, ctx) {
   let L = [];
   try { await loadLibrary(); L = LC() ? LC().list() : []; } catch (e) { console.warn(e); } // 목록이 없어도 지도·좌표로 동작
   if (!root.isConnected) return;
-  const lmName = (l) => (l ? (lang() === "en" ? l.name.en : l.name.ko) : "");
+  const lmName = (l) => (l ? (lang() !== "ko" ? l.name.en : l.name.ko) : "");
 
   /* ---- 상태 ---- */
   const sv = loadPrefs();

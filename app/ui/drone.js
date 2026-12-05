@@ -233,7 +233,7 @@ export function renderDrone(root, ctx) {
     try { j = await loadRules(); } catch { j = null; }
     if (my !== seq || !root.isConnected) return;
     if (!j?.countries) { body.innerHTML = `<p class="muted">${esc(t("dr.noData"))}</p>`; return; }
-    const en = lang() === "en", cur = country();
+    const en = lang() !== "ko", cur = country();
     body.innerHTML = `<p class="muted tiny">${esc(t("dr.rulesNote"))}</p>` + orderCountries(cur).map((cc) => {
       const c = j.countries[cc]; if (!c) return "";
       const lis = c.bullets.map((b) => `<li><span class="dr-topic">${esc(t("dr.topic." + b.topic))}</span> ${esc(en ? b.en : b.ko)} <a class="tiny" href="${esc(b.src)}" target="_blank" rel="noopener">${esc(t("dr.src"))}</a></li>`).join("");

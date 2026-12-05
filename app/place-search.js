@@ -36,7 +36,7 @@ const PROVIDERS = {
   async poi(q, lang) {
     const k = lang + ":" + q;
     if (poiMem.has(k)) return poiMem.get(k);
-    const u = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&addressdetails=1&limit=8&accept-language=${lang === "en" ? "en" : "ko,en"}`;
+    const u = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=jsonv2&addressdetails=1&limit=8&accept-language=${lang === "ko" ? "ko,en" : lang + ",en"}`;
     let v = [];
     try { const r = await tfetch(u, { headers: { Accept: "application/json" } }, 9000); if (r.ok) v = shapeNominatim(await r.json()); } catch { /* 없음 */ }
     poiMem.set(k, v);
@@ -46,7 +46,7 @@ const PROVIDERS = {
 
 /** 즉시 결과(한국 시·군·구) */
 export function localPlaces(q, lang) {
-  return searchRegions(q, 6).map((r) => ({ id: r.id, name: lang === "en" ? r.name_en : r.name_ko, sub: lang === "en" ? "Korea" : "대한민국", lat: r.lat, lon: r.lon, country: "KR", tz: r.tz, kind: "region" }));
+  return searchRegions(q, 6).map((r) => ({ id: r.id, name: lang !== "ko" ? r.name_en : r.name_ko, sub: lang !== "ko" ? "Korea" : "대한민국", lat: r.lat, lon: r.lon, country: "KR", tz: r.tz, kind: "region" }));
 }
 
 /** 원격 결과(도시 + 장소) */
@@ -55,7 +55,7 @@ export async function remotePlaces(q, lang) {
     geocode(q, lang).catch(() => []),
     PROVIDERS.poi(q, lang).catch(() => []),
   ]);
-  const cities = g.map((x) => ({ id: x.id, name: lang === "en" ? x.name_en : x.name_ko, sub: lang === "en" ? x.sub_en : x.sub_ko, lat: x.lat, lon: x.lon, country: x.country, tz: x.tz, kind: "city" }));
+  const cities = g.map((x) => ({ id: x.id, name: lang !== "ko" ? x.name_en : x.name_ko, sub: lang !== "ko" ? x.sub_en : x.sub_ko, lat: x.lat, lon: x.lon, country: x.country, tz: x.tz, kind: "city" }));
   return [...p, ...cities];
 }
 

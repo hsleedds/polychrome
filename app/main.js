@@ -5,6 +5,7 @@ import { setLang, t } from "./i18n.js";
 import { loadFlags, flag, verifyAdmin, setSourcePref } from "./data.js";
 import { W } from "./core.js";
 import { renderWeather } from "./ui/weather.js";
+import { mountLangButton } from "./ui/lang-flags.js";
 import { renderDetail } from "./ui/detail.js";
 import { renderSearch } from "./ui/search.js";
 import { renderSettings } from "./ui/settings.js";
@@ -86,7 +87,11 @@ function render() {
   document.body.dataset.screen = top === "weather" ? (store.get().layout === "A" ? "weather-a" : "weather") : "sub";
   paintNav();
   try {
-    if (top === "weather") renderWeather(el, ctx);
+    if (top === "weather") {
+      renderWeather(el, ctx);
+      el.classList.add("has-lang");
+      mountLangButton(el, store.get().lang, async (v) => { store.setLang(v); await ctx.applyLang(); ctx.pagerIdx = null; render(); });
+    }
     else if (top === "city" && parts[1]) renderDetail(el, ctx, parts[1], parts[2] === "day" ? parts[3] : null);
     else if (top === "add") renderSearch(el, ctx, parts[1] === "aurora" ? "aurora" : "weather");
     else if (top === "settings") renderSettings(el, ctx);
@@ -127,6 +132,15 @@ document.addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-href]")) { e.preventDefault(); location.hash = e.target.dataset.href; }
 });
 
+/* ---------- 시작 화면 ---------- */
+// 최소 1.2초 보여 주고(로고를 알아볼 시간), 앱 첫 화면이 준비되면 0.35초 동안 사라짐. 최대 4초(index.html).
+const SPLASH_MIN_MS = 1200;
+function hideSplash() {
+  const s = document.getElementById("splash"); if (!s) return;
+  const wait = Math.max(0, SPLASH_MIN_MS - (Date.now() - (window.__splashT0 || 0)));
+  setTimeout(() => { s.classList.add("out"); setTimeout(() => s.remove(), 400); }, wait);
+}
+
 /* ---------- 시작 ---------- */
 async function boot() {
   await setLang(store.get().lang);
@@ -146,6 +160,7 @@ async function boot() {
   stack.push(location.hash || "#/weather");
   if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/weather");
   render();
+  hideSplash();
   if (!W()) toast(t("error.core"));
   // 오래 켜 둔 화면: 15분마다 날씨 탭 다시 그리기
   setInterval(() => { if (route().tab === "weather" && document.visibilityState === "visible" && route().parts[0] !== "add") render(); }, 15 * 60e3);

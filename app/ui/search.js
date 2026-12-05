@@ -1,7 +1,7 @@
 /* 지역 추가 (날씨 도시 / 오로라 도시) */
 import { searchRegions } from "../data/regions-kr.js";
 import { geocode } from "../data.js";
-import { t, lang } from "../i18n.js";
+import { t, lang, dataLang } from "../i18n.js";
 import { esc, header, toast } from "./dom.js";
 import { icon } from "../icons.js";
 import { MAX_CITIES } from "../config.js";
@@ -21,7 +21,7 @@ export function renderSearch(root, ctx, mode = "weather") {
     </div>`;
   const q = root.querySelector("#q"), ul = root.querySelector(".results");
   let items = [], seq = 0, tm = 0;
-  const L = lang();
+  const L = dataLang();
   const row = (r, k) => `<li><button class="result" data-k="${k}"><span class="r-n">${esc(L === "en" ? r.name_en : r.name_ko)}</span><span class="r-s muted">${esc(r.sub || (r.country === "KR" ? (L === "en" ? "Korea" : "대한민국") : ""))}</span></button></li>`;
   const draw = (local, remote, loading) => {
     items = [...local, ...remote];

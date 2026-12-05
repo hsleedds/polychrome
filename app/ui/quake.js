@@ -1,7 +1,7 @@
 /* 화산·지진 (SPEC 4.8) — 지진은 실시간 발생 정보만(예보 불가), 화산은 공식 경보 단계·공식 링크만. 「안전」 판단 없음. */
 import { SB_URL, SB_KEY } from "../config.js";
 import { tfetch, cacheGet, cachePut, flag } from "../data.js";
-import { t, lang, cityName } from "../i18n.js";
+import { t, lang, cityName, dataLang, locale } from "../i18n.js";
 import { esc, header } from "./dom.js";
 import { icon } from "../icons.js";
 import {
@@ -73,11 +73,11 @@ function loadVolcanoes() {
 }
 
 /* ---------- 표시 도우미 ---------- */
-const L = () => (lang() === "en" ? "en" : "ko");
+const L = () => dataLang();
 const nm = (o) => (L() === "en" ? o.name_en || o.name_ko : o.name_ko || o.name_en);
 const fmt = (ms, tz) => {
   try {
-    return new Intl.DateTimeFormat(L() === "en" ? "en-GB" : "ko-KR", { timeZone: tz, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
+    return new Intl.DateTimeFormat(locale(), { timeZone: tz, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(new Date(ms));
   } catch { return new Date(ms).toISOString().slice(5, 16).replace("T", " "); }
 };
 const ymdUtc = (ms) => new Date(ms).toISOString().slice(0, 10);

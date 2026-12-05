@@ -1,5 +1,6 @@
 /* 설정: 내 지역 · 화면 구성 · 언어 · 단위 · 출처 · 관리자 상태 */
 import { t, cityName } from "../i18n.js";
+import { flagRow } from "./lang-flags.js";
 import { esc, header, toast, actionSheet } from "./dom.js";
 import { icon } from "../icons.js";
 import { ATTRIBUTION, APP_VERSION, MAX_CITIES } from "../config.js";
@@ -54,7 +55,7 @@ export function renderSettings(root, ctx) {
     </section>
     <section class="card"><h3 class="card-h">${esc(t("set.layout"))}</h3>${seg("layout", s.layout, [["B", t("set.layoutB")], ["A", t("set.layoutA")]])}<p class="muted tiny">${esc(t("set.layoutHint"))}</p></section>
     ${fsrcSectionHTML(s.fsrc, flag("pro_gate"))}
-    <section class="card"><h3 class="card-h">${esc(t("set.lang"))}</h3>${seg("lang", s.lang, [["ko", "한국어"], ["en", "English"]])}</section>
+    <section class="card"><h3 class="card-h">${esc(t("set.lang"))}</h3>${flagRow(s.lang)}</section>
     <section class="card"><h3 class="card-h">${esc(t("set.units"))}</h3>${seg("units", s.units, [["metric", "°C · mm · m/s"], ["imperial", "°F · in · mph"]])}</section>
     <section class="card"><h3 class="card-h">${esc(t("set.attribution"))}</h3><ul class="attr">${ATTRIBUTION.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(t("attr." + a.key))}</a><small class="muted">${esc(t("attr." + a.key + ".note"))}</small></li>`).join("")}</ul></section>
     <section class="card"><h3 class="card-h">${esc(t("set.admin"))}</h3>
@@ -62,7 +63,7 @@ export function renderSettings(root, ctx) {
         <details><summary>${esc(t("admin.flags"))}</summary><ul class="flags">${Object.entries(flags).map(([k, v]) => `<li><code>${esc(k)}</code> <b class="${v ? "on" : "off"}">${v ? "ON" : "off"}</b></li>`).join("")}</ul></details>`
         : `<p class="muted">${esc(t("admin.offState"))}</p>`}
     </section>
-    <p class="muted tiny center">Polychrome ${esc(APP_VERSION)} · weather-core ${esc(ci.weather || "–")} · sky-core ${esc(ci.sky || "–")}<br>© 2026 HYEOKSANG LEE</p>
+    <p class="muted tiny center">RainCatch ${esc(APP_VERSION)} · weather-core ${esc(ci.weather || "–")} · sky-core ${esc(ci.sky || "–")}<br>© 2026 HYEOKSANG LEE</p>
   </div>`;
 
   // 예보 출처: 카드만 다시 그림 (화면 전체를 다시 그리면 맨 위로 올라감)

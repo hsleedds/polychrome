@@ -1,0 +1,42 @@
+# RainCatch 핸드오프 (저장소 hsleedds/polychrome)
+
+> 작업 시작 전에 이 파일을 먼저 읽고, 작업이 끝나거나 중요한 결정을 내리면 갱신한다. 1~2쪽 이내.
+> 마지막 갱신: 2026-12-06 (RainCatch 창)
+
+## 현재 상태
+- 사진가 중심 세계 날씨 웹앱. 앱 이름 **RainCatch**(내부 이름 Polychrome). 빌드 없는 순수 ES 모듈 + `core/*.js`(UMD).
+- 화면: 날씨(A/B 배치) · 출사(출사 예보 · 촬영 라인 · 해·달 맞추기[실루엣/3D/드론뷰] · 오로라[실시간 카메라] · 드론[장소 검색·공역·허가 안내] · 화산·지진) · 설정.
+- **언어 6개**(12-06): 한국어·English·日本語·简体中文·Español·Français. 국기 동그라미 버튼(날씨 화면 왼쪽 위 + 설정). 빠진 문구는 영어→한국어 순으로 채움. `_ko/_en` 두 칸 자료는 한국어가 아니면 영어(`dataLang()`).
+- **시작 화면**(12-06): 로고·이름을 화면 위쪽 3분의 1 가운데에, 최소 1.2초 + 0.35초 사라짐, 탭하면 건너뜀, 최대 4초. 로고는 지금 favicon(무지개 물방울) — HS 로고 파일이 오면 `index.html #splash` 와 `app/icons/favicon.svg` 교체.
+- 서버(Supabase **polychrome**, 서울): `golfwx` 가동(12-05, Roundcast·ShotLab용 골프장 날씨). 그 밖의 함수(air·collect·observe·score·aurora·admin·quakes·places)는 아직 배포 전.
+
+## 확정 결정과 이유
+- 사용자에게 **우리 예측은 당분간 안 보여 줌**. 예보 출처는 사용자가 리드타임 단계별로 고름 → 기상예보업 등록 불필요(HS 12-05).
+- 정확도 묶음: 10일 전(10·9·8일) · 7일 전(7~4일) · 3일 전(3·2일) · 1일 전 — 계산은 1일 단위로 다 하고 화면만 묶음. 마지막 하루는 6시간 전 칸 추가 제안(HS 답 대기).
+- 기관 값은 **출처와 함께 그대로**(판정 없음, SPEC §11 A). 대화창 배경 = 앱 바탕색 30%.
+- 구글 지도 계산 안 씀 — 자체 지형(Terrarium)·랜드마크 엔진. 지도 타일은 개발용 OSM, 출시 전 카카오/MapTiler.
+
+## 실행·시험·배포
+- 시험: `node test/run.mjs`(전부 통과해야 커밋). 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`.
+- 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
+- 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.
+- Supabase: 표·함수 **추가**는 apply_migration으로 바로, 삭제·변경·Edge Function 배포는 HS 확인 먼저. 비밀 키는 대시보드 Secrets에만.
+
+## 다음 할 일
+1. HS 로고 파일 받아 시작 화면·아이콘 교체.
+2. 대화창 흐림(14px) 결정 · Open-Meteo 상용 구독(출시 전 필수).
+3. 키 받으면: 카카오(장소 검색·지도) · MapTiler · VWorld · GIS건물통합정보 · API허브(과거 예보로 정확도 학습).
+4. 남은 서버 함수 배포(HS 승인).
+5. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
+
+## 주의할 점
+- `app/i18n/*.json` 새 키는 **ko·en에 먼저**, 다른 4개 언어도 같은 키로(검사기 통과).
+- Nominatim(장소 검색)·OSM 타일은 개발용 정책(1초 1회) — 출시 전 교체.
+- 드론 규정·허가 안내(`data/drone/*.json`)는 확인 날짜를 꼭 갱신.
+- 비밀 키·개인 위치를 저장소·허브에 적지 않는다.
+
+## 연동
+- **Roundcast**: `golfwx` 함수로 골프장 날씨 제공(docs/GOLFWX.md). 연락은 메모 허브(hsleedds/hs-memo-hub) `받은편지/raincatch.md`, 하루 2번 확인(짧은 간격 규칙 CLAUDE.md 참고).
+
+## 아이폰 대응
+- 사파리 기준 확인 항목: `-webkit-backdrop-filter`, `env(safe-area-inset-*)`, 유튜브 `playsinline`, 날짜 입력, 국기는 SVG(이모지 아님 → 기기 무관). 실기기 확인은 HS 아이폰 프로 도착 후.

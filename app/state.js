@@ -1,6 +1,7 @@
 /* 사용자 상태 (localStorage, 로그인 없음). 저장소 접근은 모두 try/catch. */
 import { DEFAULT_CITY, DEFAULT_AURORA_CITIES, MAX_CITIES } from "./config.js";
 import { sanitizeFsrc } from "./sources.js";
+import { pickLang, isLang } from "./i18n.js";
 
 export const KEY = "pc:state:v1";
 
@@ -15,7 +16,7 @@ export function safeStorage(ls) {
   };
 }
 
-export function langFrom(navLang) { return /^ko\b/i.test(navLang || "") ? "ko" : navLang ? "en" : "ko"; }
+export function langFrom(navLang) { return pickLang(navLang); }
 
 export function defaults(navLang) {
   const lang = langFrom(navLang);
@@ -56,7 +57,7 @@ export function sanitize(raw, navLang) {
   }
   s.mainId = s.cities.some((c) => c.id === raw.mainId) ? raw.mainId : s.cities[0].id;
   if (raw.layout === "A" || raw.layout === "B") s.layout = raw.layout;
-  if (raw.lang === "ko" || raw.lang === "en") s.lang = raw.lang;
+  if (isLang(raw.lang)) s.lang = raw.lang;
   if (raw.units === "metric" || raw.units === "imperial") s.units = raw.units;
   if (Array.isArray(raw.auroraCities)) {
     const seen = new Set();
@@ -102,7 +103,7 @@ export function createStore(storage, navLang) {
       [a[i], a[j]] = [a[j], a[i]]; s = { ...s, cities: a }; save();
     },
     setLayout(v) { if (v === "A" || v === "B") { s = { ...s, layout: v }; save(); } },
-    setLang(v) { if (v === "ko" || v === "en") { s = { ...s, lang: v }; save(); } },
+    setLang(v) { if (isLang(v)) { s = { ...s, lang: v }; save(); } },
     setUnits(v) { if (v === "metric" || v === "imperial") { s = { ...s, units: v }; save(); } },
     addAurora(c) {
       if (!validCity(c)) return "invalid";

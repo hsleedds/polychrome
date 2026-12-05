@@ -1,7 +1,7 @@
 // 앱 순수 모듈 테스트: 형식·문구·상태·지역·아이콘. 아이콘 파일 재생성: node test/app.test.mjs --write-icons
 const test = globalThis.test ?? (await import("./run.mjs")).test;
 import assert from "node:assert/strict";
-import { readFileSync, writeFileSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import * as F from "../app/format.js";
@@ -64,8 +64,9 @@ test("app: 상태 기본값·검증·조작", () => {
   const d = defaults("ko-KR");
   assert.equal(d.cities.length, 1); assert.equal(d.cities[0].name_ko, "서울 종로구"); assert.equal(d.lang, "ko"); assert.equal(d.layout, "B");
   assert.equal(d.auroraCities.length, 5); assert.equal(langFrom("en-US"), "en"); assert.equal(defaults("en-US").units, "imperial");
-  const bad = sanitize({ cities: [{ id: "x", lat: 999, lon: 0 }], layout: "Z", lang: "fr" }, "ko");
+  const bad = sanitize({ cities: [{ id: "x", lat: 999, lon: 0 }], layout: "Z", lang: "xx" }, "ko");
   assert.equal(bad.cities[0].id, d.cities[0].id); assert.equal(bad.layout, "B"); assert.equal(bad.lang, "ko");
+  assert.equal(sanitize({ lang: "fr" }, "ko").lang, "fr"); assert.equal(langFrom("ja-JP"), "ja"); assert.equal(langFrom("de-DE"), "en"); assert.equal(langFrom("zh-TW"), "zh");
   const mem = safeStorage(null);
   const s = createStore(mem, "ko-KR");
   const c = (i) => ({ id: "c" + i, name_ko: "도시" + i, lat: 35 + i, lon: 127, tz: "Asia/Seoul", country: "KR" });
@@ -91,4 +92,20 @@ test("app: 아이콘", () => {
   assert.match(icon("rain", { label: "비" }), /aria-label="비"/);
   assert.match(phaseMoonInner(0.5), /moon-lit/); assert.doesNotMatch(phaseMoonInner(0), /moon-lit/);
   assert.match(icon("clear-night", { phase: 0.2 }), /moon-rim/);
+});
+
+test("app: 언어 6개 — 번역 파일 키·자리표시가 영어와 같음", async () => {
+  const { LANGS } = await import("../app/i18n.js");
+  assert.deepEqual(LANGS.map((l) => l.code), ["ko", "en", "ja", "zh", "es", "fr"]);
+  const en = JSON.parse(readFileSync(new URL("../app/i18n/en.json", import.meta.url), "utf8"));
+  const ph = (s) => (String(s).match(/\{\w+\}/g) || []).sort().join();
+  for (const l of ["ja", "zh", "es", "fr"]) {
+    const u = new URL(`../app/i18n/${l}.json`, import.meta.url);
+    if (!existsSync(u)) continue; // 번역 중
+    const d = JSON.parse(readFileSync(u, "utf8"));
+    for (const k of Object.keys(en)) { assert.ok(k in d, `${l} 빠짐 ${k}`); assert.equal(ph(d[k]), ph(en[k]), `${l} 자리표시 ${k}`); }
+  }
+  const F = await import("../app/format.js");
+  assert.equal(F.dayLabel("2026-12-06", "2026-12-06", "ja"), "今日");
+  assert.equal(F.hourLabel("2026-12-06T15:00", "fr"), "15 h");
 });

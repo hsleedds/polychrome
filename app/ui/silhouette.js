@@ -1,7 +1,7 @@
 /* 실루엣 미리보기 (#/shoot/silhouette): 구조물 + 촬영 위치 + 날짜 → 그 자리에서 본 구조물 실루엣·지형 지평선,
  * 해·달의 하루 궤적(실제 각크기), 달 위상·밝은 가장자리 기울기, 시각 슬라이더·재생, 가림 색, 한 줄 요약.
  * 천문 계산이므로 SPEC 11(예보 아님)에 해당하지 않는다. 계산: core/sky-core.js · core/landmark-core.js · (있으면) core/terrain-core.js */
-import { t, lang } from "../i18n.js";
+import { t, lang, locale } from "../i18n.js";
 import { esc, header, actionSheet } from "./dom.js";
 import { S, sunPos, moonPos, moonPhaseName } from "../core.js";
 import { dateToLocal, localToDate, addDays } from "../format.js";
@@ -133,8 +133,8 @@ function loadTerrain(lat, lon, eyeM) {
 }
 const horizonAt = (terr, az) => { try { const h = G.TerrainCore.horizonAt(terr.prof, ((az % 360) + 360) % 360); return isFinite(h) ? h : null; } catch { return null; } };
 
-const lmName = (l) => (l ? (lang() === "en" ? l.name.en : l.name.ko) : "");
-const pName = (p) => (lang() === "en" ? p.en : p.ko);
+const lmName = (l) => (l ? (lang() !== "ko" ? l.name.en : l.name.ko) : "");
+const pName = (p) => (lang() !== "ko" ? p.en : p.ko);
 const hm = (ms) => dateToLocal(new Date(ms), TZ).slice(11, 16);
 const span2 = (w) => (hm(w.start) === hm(w.end) ? hm(w.start) : `${hm(w.start)}–${hm(w.end)}`);
 const todayYmd = () => dateToLocal(new Date(), TZ).slice(0, 10);
@@ -652,7 +652,7 @@ export async function renderSilhouette(root, ctx) {
   }
   const dfmt = (ms) => {
     const sameYear = dateToLocal(new Date(ms), TZ).slice(0, 4) === todayYmd().slice(0, 4);
-    return new Intl.DateTimeFormat(lang() === "en" ? "en-US" : "ko-KR", { timeZone: TZ, month: "short", day: "numeric", weekday: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(new Date(ms));
+    return new Intl.DateTimeFormat(locale(), { timeZone: TZ, month: "short", day: "numeric", weekday: "short", ...(sameYear ? {} : { year: "numeric" }) }).format(new Date(ms));
   };
   function rowHtml(w, i, both) {
     const ymd = dateToLocal(new Date(w.start), TZ).slice(0, 10);
