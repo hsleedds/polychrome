@@ -109,3 +109,28 @@ test("app: 언어 6개 — 번역 파일 키·자리표시가 영어와 같음",
   assert.equal(F.dayLabel("2026-12-06", "2026-12-06", "ja"), "今日");
   assert.equal(F.hourLabel("2026-12-06T15:00", "fr"), "15 h");
 });
+
+test("access: 첫 7일 무료 → 기능별 광고 24시간, 회원은 광고 1번으로 전부, 화산·지진 항상 무료", async () => {
+  const A = await import("../app/access.js");
+  const t0 = Date.parse("2026-12-06T00:00:00Z"), D = A.DAY_MS;
+  let s = A.emptyState(t0);
+  assert.equal(A.checkAccess(s, "drone", t0 + 6 * D).why, "trial");
+  assert.equal(A.checkAccess(s, "drone", t0 + 7 * D).ok, false);
+  assert.equal(A.checkAccess(s, "quake", t0 + 30 * D).why, "free");
+  s = A.grantPass(s, "drone", t0 + 8 * D);
+  assert.equal(A.checkAccess(s, "drone", t0 + 8 * D + 23 * 3600e3).why, "pass");
+  assert.equal(A.checkAccess(s, "drone", t0 + 9 * D).ok, false); // 본 시점부터 24시간
+  assert.equal(A.checkAccess(s, "line", t0 + 8 * D + 3600e3).ok, false); // 비회원은 그 기능만
+  // 가입: 가입 시점부터 7일, 한 번만
+  s = A.markMember(s, t0 + 10 * D);
+  const m = { member: true };
+  assert.equal(A.checkAccess(s, "line", t0 + 16 * D, m).why, "memberTrial");
+  assert.equal(A.markMember(s, t0 + 20 * D).memberSince, t0 + 10 * D);
+  assert.equal(A.checkAccess(s, "line", t0 + 17 * D, m).ok, false);
+  s = A.grantPass(s, "line", t0 + 17 * D, m);
+  for (const f of A.GATED) assert.equal(A.checkAccess(s, f, t0 + 17 * D + 3600e3, m).why, "pass"); // 회원은 전부
+  assert.equal(A.checkAccess(s, "silhouette", t0 + 30 * D, { admin: true }).ok, true);
+  // 이상한 저장값
+  const z = A.sanitizeAccess({ firstSeen: t0 + 99 * D, unlocks: { drone: "x", line: 5 } }, t0);
+  assert.equal(z.firstSeen, t0); assert.deepEqual(z.unlocks, { line: 5 });
+});

@@ -684,3 +684,16 @@ ul.plain { margin: 0; padding-left: 18px; font-size: 14px; }
 .lang-flags { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .lang-flags .flag-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; font-size: 13px; color: var(--muted); min-height: 44px; }
 .lang-flags .flag-btn.on { color: var(--text); font-weight: 700; box-shadow: inset 0 0 0 2px var(--accent, #3b6fd8); }
+/* 출사 이용권 (광고 1번 = 24시간) */
+.acc-banner { margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; font-size: 13px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.chip.acc-free { color: #0f7a43; } .chip.acc-pass { color: var(--accent, #3b6fd8); } .chip.acc-lock { display: inline-flex; align-items: center; gap: 3px; }
+.acc-lockcard { text-align: center; padding: 22px 18px; }
+.acc-lockcard h2 { margin: 8px 0 6px; font-size: 18px; } .acc-lockcard p { margin: 0 0 14px; }
+.acc-ic { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line); }
+.acc-watch { min-height: 48px; padding: 0 22px; }
+.ad-wrap { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0,0,0,.72); padding: 16px; }
+.ad-box { width: min(420px, 100%); border-radius: 18px; background: var(--bg); color: var(--text); padding: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+.ad-tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; background: #f2c94c; color: #14213d; }
+.ad-body { display: grid; place-items: center; gap: 8px; min-height: 180px; text-align: center; color: var(--muted); }
+.ad-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .ad-bar i { display: block; height: 100%; width: 0; background: var(--rainbow); transition: width 1s linear; }
+.ad-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }

@@ -17,6 +17,7 @@ import { renderDrone } from "./ui/drone.js";
 import { renderShootcast } from "./ui/shootcast.js";
 import { renderQuake } from "./ui/quake.js";
 import { renderAccuracy } from "./ui/admin.js";
+import { gate } from "./ui/adgate.js";
 import { toast } from "./ui/dom.js";
 import { icon } from "./icons.js";
 
@@ -96,15 +97,15 @@ function render() {
     else if (top === "add") renderSearch(el, ctx, parts[1] === "aurora" ? "aurora" : "weather");
     else if (top === "settings") renderSettings(el, ctx);
     else if (top === "shoot" && ["dates", "view"].includes(parts[1])) { location.replace("#/shoot/silhouette"); return; } // 해·달 맞추기로 통합
-    else if (top === "shoot" && parts[1] === "silhouette") renderSilhouette(el, ctx);
-    else if (top === "shoot" && parts[1] === "line") renderShootLine(el, ctx);
-    else if (top === "shoot" && parts[1] === "drone") renderDrone(el, ctx);
-    else if (top === "shoot" && parts[1] === "forecast") renderShootcast(el, ctx);
+    else if (top === "shoot" && parts[1] === "silhouette") gate(el, ctx, "silhouette", "shoot.silhouette", () => renderSilhouette(el, ctx));
+    else if (top === "shoot" && parts[1] === "line") gate(el, ctx, "line", "shoot.line", () => renderShootLine(el, ctx));
+    else if (top === "shoot" && parts[1] === "drone") gate(el, ctx, "drone", "shoot.drone", () => renderDrone(el, ctx));
+    else if (top === "shoot" && parts[1] === "forecast") gate(el, ctx, "forecast", "shoot.forecast", () => renderShootcast(el, ctx));
     else if (top === "shoot" && parts[1] === "quake") renderQuake(el, ctx);
     else if (top === "shoot" && parts[1]) renderShootPlaceholder(el, ctx, parts[1]);
     else if (top === "shoot") renderShootMenu(el, ctx);
-    else if (top === "aurora" && parts[1]) renderAuroraDetail(el, ctx, parts[1]);
-    else if (top === "aurora") renderAuroraList(el, ctx);
+    else if (top === "aurora" && parts[1]) gate(el, ctx, "aurora", "shoot.aurora", () => renderAuroraDetail(el, ctx, parts[1]));
+    else if (top === "aurora") gate(el, ctx, "aurora", "shoot.aurora", () => renderAuroraList(el, ctx));
     else if (top === "accuracy") renderAccuracy(el, ctx);
     else { location.replace("#/weather"); return; }
   } catch (e) {

@@ -31,6 +31,9 @@ export const DEFAULT_FLAGS = Object.freeze({
   drone_zones: true,
   // VWorld 공역 레이어 프록시(server/functions/drone-zones, VWORLD_KEY 필요). 배포 전까지 off.
   drone_zones_server: false,
+  // HS 12-06 — 출사 기능 이용권: 첫 7일 무료 → 기능별 광고 1번 = 24시간(로그인하면 광고 1번 = 모든 기능 24시간). 화산·지진은 항상 무료.
+  // 지금 광고는 시험용 화면(app/ui/adgate.js). 관리자는 항상 열림.
+  ad_gate: true,
 });
 
 export const MAX_CITIES = 5;
