@@ -15,6 +15,7 @@
  * 판정은 「알려진 자료 기준」일 뿐이다 — 최종 확인은 드론 원스톱.
  */
 import { SB_URL, SB_KEY, DEFAULT_FLAGS } from "./config.js";
+import { serverLatLon } from "./privacy.js";
 
 const R_KM = 6371.0088;
 const D2R = Math.PI / 180;
@@ -142,12 +143,13 @@ async function getFlags(opts) {
 }
 const serverCache = new Map();
 async function loadServer(lat, lon, f) {
-  const k = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+  // 위치는 폰 안에서만: 서버에는 5 km 칸(0.05°)만 보낸다. 서버가 칸 둘레 0.05°까지 받아 주므로 판정은 폰에서 정확한 좌표로.
+  const k = serverLatLon(lat, lon);
   const c = serverCache.get(k); if (c && Date.now() - c.t < 3600e3) return c.v;
   const ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), 8000) : null;
   try {
-    const r = await f(`${SB_URL}/functions/v1/drone-zones?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`, { headers: { apikey: SB_KEY }, signal: ctl?.signal });
+    const r = await f(`${SB_URL}/functions/v1/drone-zones?${serverLatLon(lat, lon)}`, { headers: { apikey: SB_KEY }, signal: ctl?.signal });
     if (!r.ok) throw new Error("drone-zones " + r.status);
     const j = await r.json(); if (!j?.ok || !Array.isArray(j.zones)) throw new Error(j?.error || "drone-zones bad");
     serverCache.set(k, { t: Date.now(), v: j }); return j;

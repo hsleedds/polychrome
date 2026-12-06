@@ -180,12 +180,15 @@ function omOrMet(url,pts,days,tz){ /* 1.1.0: tz 선택 인자 → MET 대체 경
 }
 
 /* ===== 기상청 동네예보 (오늘~글피, 5km 격자) 덧씌우기 ===== */
+/* 위치는 폰 안에서만(HS 12-07, app/privacy.js roundForServer와 같은 식): 우리 서버(kma)로는 0.05°(약 5 km) 칸 가운데만 보낸다.
+   기상청 격자도 5 km라 결과는 사실상 같다(바로 옆 칸이 될 수는 있음 — test/privacy.test.mjs). */
+const srvDeg=v=>{const r=+(Math.round(+v/0.05)*0.05).toFixed(2);return(Object.is(r,-0)?0:r).toFixed(2)};
 const kmaMem=new Map();
 function kmaGet(lat,lon){
   if(!C.kma())return Promise.resolve(null);
-  const k=(+lat).toFixed(3)+","+(+lon).toFixed(3);
+  const k=srvDeg(lat)+","+srvDeg(lon);
   if(!kmaMem.has(k)){
-    const p=wfetch(`${C.sbUrl()}/functions/v1/kma?lat=${(+lat).toFixed(4)}&lon=${(+lon).toFixed(4)}`,{headers:{apikey:C.sbKey()}},8000)
+    const p=wfetch(`${C.sbUrl()}/functions/v1/kma?lat=${srvDeg(lat)}&lon=${srvDeg(lon)}`,{headers:{apikey:C.sbKey()}},8000)
       .then(r=>r.ok?r.json():null).then(j=>j&&j.ok&&j.hourly&&Array.isArray(j.hourly.time)&&j.hourly.time.length?j:null).catch(()=>null);
     kmaMem.set(k,p);setTimeout(()=>kmaMem.delete(k),15*6e4);
   }

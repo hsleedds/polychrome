@@ -1,5 +1,6 @@
 /* 네트워크·캐시 계층. 실패는 조용히 null (화면이 알아서 줄을 숨김). */
 import { SB_URL, SB_KEY, DEFAULT_FLAGS, CACHE_MIN, MODELS_CACHE_MIN } from "./config.js";
+import { serverLatLon } from "./privacy.js"; // 위치는 폰 안에서만: 우리 서버로는 5 km 칸만
 import { safeStorage } from "./state.js";
 import { W, omUrl, localNow } from "./core.js";
 import { viaOm } from "./om-proxy.js";
@@ -212,7 +213,7 @@ export function getAir(city) {
   return once(key, async () => {
     let v = null;
     if (isKR(city)) {
-      const { json: j } = await sbJson(`/functions/v1/air?lat=${(+city.lat).toFixed(4)}&lon=${(+city.lon).toFixed(4)}`, {}, 7000);
+      const { json: j } = await sbJson(`/functions/v1/air?${serverLatLon(city.lat, city.lon)}`, {}, 7000);
       if (j && j.ok !== false) {
         const pm10 = pick(j, "pm10", "pm10Value", "now.pm10", "current.pm10", "data.pm10");
         const pm25 = pick(j, "pm25", "pm2_5", "pm25Value", "now.pm25", "current.pm25", "data.pm25");
@@ -346,7 +347,7 @@ export function getAuroraServer(city) {
   const c = cacheGet(key, 10);
   if (c) return Promise.resolve(c.v);
   return once(key, async () => {
-    const { json } = await sbJson(`/functions/v1/aurora?lat=${(+city.lat).toFixed(3)}&lon=${(+city.lon).toFixed(3)}`, {}, 6000);
+    const { json } = await sbJson(`/functions/v1/aurora?${serverLatLon(city.lat, city.lon)}`, {}, 6000);
     const v = json && json.ok !== false ? json : null;
     cachePut(key, v, false);
     return v;

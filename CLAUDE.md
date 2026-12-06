@@ -21,8 +21,14 @@
 - **카카오·MapTiler 안 씀(HS 12-07)**: 카카오 무료 한도는 계정당 앱 하나뿐이라 RainCatch는 유료 → 무료 방식으로. **장소 검색** 순서 = ① 우리 자료(시·군·구 목록 + `data/landmarks.json`) ② 한국 OSM 색인(`app/places-index.js`) ③ 도로명·지번 주소(서버 함수 `juso` = 정부 도로명주소 API, 깃발 `juso` 기본 꺼짐, 주소처럼 보일 때만, UTM-K→WGS84 `juso/utmk.js`) ④ Open-Meteo 지명(한국에서 같은 이름·주소가 없을 때, `viaOm`). 지도 링크(카카오·네이버·구글·애플·geo:) 붙여넣기 = `app/map-link.js`(서버 없이 주소에서 좌표·이름, 짧은 링크는 「전체 링크를 붙여 주세요」). 검색어·위치는 서버에 저장 안 함. OSM 색인 = Actions `places-index`가 매달 Geofabrik 한국 자료를 이름 첫 글자별 조각으로 잘라 `places-data` 가지에 올림 → jsDelivr로 필요한 조각 하나만 받음(0원). 색인이 없거나 못 받으면 조용히 ①·③만. ODbL 표시 「지도 © OpenStreetMap 기여자」(검색 결과 + 설정 출처). OSM 자료는 우리 DB(landmarks 등)와 섞지 않음. Nominatim은 깃발 `nominatim_dev`(기본 꺼짐)일 때만. 서버 함수 `places`(카카오)는 쓰지 않음.
 - **지도 바탕(계획만, 12-07)**: 한국 = 브이월드 배경지도, 해외 = OSM 기반 자체 지도 조각(Protomaps). 지금 타일은 개발용 OSM. 구글 지도 계산 안 씀 — 자체 지형(Terrarium)·랜드마크 엔진.
 
+## 원칙 (HS 12-07, 이쪽이에요 앱에서 배운 것)
+- **위치는 폰 안에서만**: 우리 서버(om·kma·air·aurora·drone-zones 등)로 보내는 좌표는 폰에서 0.05°(약 5 km) 칸으로 뭉갠 뒤 보냄(`app/privacy.js` roundForServer, weather-core의 kma도 같은 식). 서버는 위치를 저장하지 않음(캐시 키 = 5 km 칸·격자 번호). → 위치기반서비스 신고가 필요 없는 방향, **출시 전 전문가 확인**. 폰에서 외부 기관으로 바로 가는 호출(Open-Meteo 직접·MET·NOAA)은 해당 없음. 새 서버 호출을 만들면 꼭 이 함수를 거칠 것.
+- **데이터**: 기본은 「수집하는 데이터 없음」(스토어 데이터 안전 표시). 무언가 모으게 되면 HS 확인 먼저.
+- **나침반을 만들 때**(해·달 방향 나침반·AR 예정): 방위 = 화면 위쪽(y) + 뒤 카메라(−z)의 수평 성분 합(getOrientation 방위만 쓰면 폰을 세우거나 젖힐 때 180° 뒤집힘) · 자편각 보정(한국 약 −8°) · 화면 회전 보정 · 정확도 낮으면 「8자로 돌려 주세요」. 참고 = 이쪽이에요 `TiltHeading.kt`·`headingFromEuler`.
+- **시험판 오류 기록**: 화면 오류·Promise 오류 → 이 기기 localStorage(`rc.errlog.v1`, 최근 20개, `app/errlog.js`), 안드로이드 앱이 죽으면 `files/crash.txt` → 다음 실행 때 같은 기록으로 옮김. 어디로도 보내지 않음. 설정 → 「최근 오류」(기록이 있거나 관리자일 때) 복사·지우기 → HS가 작업 창에 붙여 넣음.
+
 ## 실행·시험·배포
-- **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). main에 웹앱·android가 바뀌면 GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름 「RainCatch 시험판」, id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
+- **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). main에 웹앱·android가 바뀌면 GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름은 휴대폰 언어 따라 「RainCatch 시험판」/「RainCatch Test」(`res/values*/strings.xml`), 적응형 아이콘(바탕 #01051A + 로고), id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
 - 시험: `node test/run.mjs`(전부 통과해야 커밋) · 장소 색인 스크립트 `python3 tools/places/test_build.py`. 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`. 공용 파일: `node tools/sync-shared.mjs`(테스트가 복사본 일치 확인).
 - 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
 - 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.

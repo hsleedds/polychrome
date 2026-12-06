@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 앱 이름: 휴대폰 언어가 한국어면 values-ko(「RainCatch 시험판」), 그 밖에는 이것 -->
+    <string name="app_name">RainCatch Test</string>
+</resources>

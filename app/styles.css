@@ -191,6 +191,7 @@ body[data-screen=weather] { overflow: hidden; height: 100dvh; }
 .seg { display: flex; background: var(--bg); border-radius: 12px; padding: 3px; gap: 3px; }
 .seg button { flex: 1; padding: 8px 6px; border-radius: 9px; font-size: 14px; color: var(--muted); }
 .seg button.on { background: var(--card); color: var(--text); font-weight: 700; box-shadow: 0 1px 3px rgba(20,33,61,.12); }
+.errlog { margin: 6px 0 0; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, Menlo, monospace; font-size: 11px; opacity: .85; }
 .attr { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .attr li { padding: 5px 0; display: flex; flex-direction: column; } .attr a { color: var(--rain); }
 .flags { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; font-size: 12px; gap: 2px 8px; }

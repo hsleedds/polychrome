@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 적응형 아이콘 바탕: 로고 가장자리의 짙은 남색과 같게(이어 보이도록) -->
+    <color name="ic_launcher_bg">#01051A</color>
+</resources>

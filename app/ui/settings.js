@@ -38,6 +38,20 @@ export function fsrcSectionHTML(fsrcRaw, gate, midOn = false) {
     <p class="muted tiny">${esc(t("fsrc.krNote"))}</p></section>`;
 }
 
+/* 시험판 오류 기록(app/errlog.js — 이 기기 localStorage에만, 보내지 않음). 기록이 있거나 관리자일 때만 보임 */
+const errLog = () => (typeof window !== "undefined" && window.RCErrLog) || null;
+export function errSectionHTML(entries, admin) {
+  if (!entries.length && !admin) return "";
+  const body = entries.length
+    ? `<pre class="errlog tiny">${esc(errLog()?.format(entries.slice(-5)) ?? "")}</pre><div class="row-btns"><button class="btn ghost" data-a="errCopy">${esc(t("err.copy", { n: entries.length }))}</button><button class="btn ghost" data-a="errClear">${esc(t("err.clear"))}</button></div>`
+    : `<p class="muted tiny">${esc(t("err.none"))}</p>`;
+  return `<section class="card err-card"><h3 class="card-h">${esc(t("err.title"))}</h3><p class="muted tiny">${esc(t("err.note"))}</p>${body}</section>`;
+}
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; } catch { /* 아래 방법 */ }
+  try { const ta = document.createElement("textarea"); ta.value = s; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch { return false; }
+}
+
 export function renderSettings(root, ctx) {
   const s = ctx.store.get();
   const cities = s.cities;
@@ -58,6 +72,7 @@ export function renderSettings(root, ctx) {
     <section class="card"><h3 class="card-h">${esc(t("set.lang"))}</h3>${flagRow(s.lang)}</section>
     <section class="card"><h3 class="card-h">${esc(t("set.units"))}</h3>${seg("units", s.units, [["metric", "°C · mm · m/s"], ["imperial", "°F · in · mph"]])}</section>
     <section class="card"><h3 class="card-h">${esc(t("set.attribution"))}</h3><ul class="attr">${ATTRIBUTION.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(t("attr." + a.key))}</a><small class="muted">${esc(t("attr." + a.key + ".note"))}</small></li>`).join("")}</ul></section>
+    ${errSectionHTML(errLog()?.list() || [], !!s.admin)}
     <section class="card"><h3 class="card-h">${esc(t("set.admin"))}</h3>
       ${s.admin ? `<p>${esc(t("admin.on"))}</p><div class="row-btns"><a class="btn ghost" href="#/accuracy">${icon("chart", { cls: "sm" })} ${esc(t("admin.accuracy"))}</a><button class="btn ghost" data-a="adminOff">${esc(t("admin.off"))}</button></div>
         <details><summary>${esc(t("admin.flags"))}</summary><ul class="flags">${Object.entries(flags).map(([k, v]) => `<li><code>${esc(k)}</code> <b class="${v ? "on" : "off"}">${v ? "ON" : "off"}</b></li>`).join("")}</ul></details>`
@@ -99,6 +114,8 @@ export function renderSettings(root, ctx) {
       const ok = await actionSheet(t("city.removeQ", { city: cityName(c) }), [{ label: t("city.remove"), value: true, danger: true }], t("cancel"));
       if (ok && ctx.store.removeCity(id)) { toast(t("city.removed", { city: cityName(c) })); ctx.pagerIdx = null; ctx.rerender(); }
     }
+    if (a === "errCopy") { const ok = await copyText(errLog()?.format(errLog().list()) || ""); toast(t(ok ? "err.copied" : "err.copyFail")); }
+    if (a === "errClear") { errLog()?.clear(); toast(t("err.cleared")); ctx.rerender(); }
     if (a === "adminOff") { ctx.store.setAdmin(null); toast(t("admin.offDone")); ctx.rerender(); }
   });
 }

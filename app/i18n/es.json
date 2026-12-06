@@ -910,5 +910,13 @@
  "pl.shortLink": "Los enlaces cortos (naver.me, kko.to, maps.app.goo.gl…) no contienen coordenadas. Abre el enlace en la app de mapas y pega el enlace completo de la barra de direcciones.",
  "pl.linkNoCoord": "No se encontraron coordenadas en este enlace. Toca el lugar en el mapa y comparte o pega el enlace completo.",
  "pl.linkPlace": "Ubicación del enlace",
- "pl.k.address": "Dirección"
+ "pl.k.address": "Dirección",
+ "err.title": "Errores recientes",
+ "err.note": "Registro de errores de la versión de prueba: solo se guarda en este dispositivo y nunca se envía. Cópialo y pégalo en el chat de trabajo.",
+ "err.none": "No hay errores registrados.",
+ "err.copy": "Copiar ({n})",
+ "err.clear": "Borrar",
+ "err.copied": "Registro de errores copiado",
+ "err.copyFail": "No se pudo copiar. Mantén pulsado el texto para copiarlo",
+ "err.cleared": "Registro de errores borrado"
 }

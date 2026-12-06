@@ -63,9 +63,10 @@ jobs:
         env:
           RC_KEYSTORE_PASSWORD: raincatch-test
           RC_VERSION_CODE: ${{ github.run_number }}
-          RC_VERSION_NAME: 0.1-test.${{ github.run_number }}
         run: |
           export RC_KEYSTORE_FILE="$HOME/rc-test.jks"
+          # 판 이름에 커밋 7자리 — 설정 → 최근 오류 기록에 함께 남음
+          export RC_VERSION_NAME="0.1-test.${{ github.run_number }}-${GITHUB_SHA::7}"
           gradle --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk ../RainCatch-test.apk
 

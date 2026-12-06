@@ -898,5 +898,13 @@
  "pl.shortLink": "짧은 링크(naver.me·kko.to·maps.app.goo.gl 등)는 좌표가 들어 있지 않아요. 지도 앱에서 링크를 연 뒤 주소창의 전체 링크를 복사해 붙여 주세요.",
  "pl.linkNoCoord": "이 지도 링크에서는 좌표를 찾지 못했어요. 지도에서 위치를 한 번 누른 뒤 공유한 링크나 전체 링크를 붙여 주세요.",
  "pl.linkPlace": "지도 링크 위치",
- "pl.k.address": "주소"
+ "pl.k.address": "주소",
+ "err.title": "최근 오류",
+ "err.note": "시험판 오류 기록 — 이 기기에만 남고 어디로도 보내지 않아요. 복사해서 작업 창에 붙여 넣어 주세요.",
+ "err.none": "기록된 오류가 없어요.",
+ "err.copy": "복사 ({n}개)",
+ "err.clear": "지우기",
+ "err.copied": "오류 기록을 복사했어요",
+ "err.copyFail": "복사하지 못했어요. 글을 길게 눌러 복사해 주세요",
+ "err.cleared": "오류 기록을 지웠어요"
 }

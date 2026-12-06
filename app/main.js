@@ -1,5 +1,5 @@
 /* Polychrome 앱 진입점: 설정 → 상태 → 문구 → 스위치 → 주소(#) 라우터 */
-import { SB_URL, SB_KEY } from "./config.js";
+import { SB_URL, SB_KEY, APP_VERSION } from "./config.js";
 import { createStore, safeStorage } from "./state.js";
 import { setLang, t } from "./i18n.js";
 import { loadFlags, flag, verifyAdmin, setSourcePref } from "./data.js";
@@ -22,6 +22,7 @@ import { setOmProxy } from "./om-proxy.js";
 import { toast } from "./ui/dom.js";
 import { icon } from "./icons.js";
 
+try { window.RC_VERSION = APP_VERSION; } catch { /* 오류 기록(app/errlog.js)에 판 번호 */ }
 const store = createStore(safeStorage(typeof localStorage !== "undefined" ? localStorage : null), navigator.language);
 // SPEC 12 예보 출처: 설정이 바뀌면 데이터 계층에 바로 반영 (캐시 키에 출처 서명이 들어가 새로 불러옴)
 setSourcePref(store.get().fsrc);

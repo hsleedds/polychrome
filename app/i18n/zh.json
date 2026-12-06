@@ -910,5 +910,13 @@
  "pl.shortLink": "短链接(naver.me、kko.to、maps.app.goo.gl 等)不含坐标。请在地图应用中打开链接,然后粘贴地址栏中的完整链接。",
  "pl.linkNoCoord": "未能从此地图链接中找到坐标。请在地图上点选位置后分享,或粘贴完整链接。",
  "pl.linkPlace": "地图链接位置",
- "pl.k.address": "地址"
+ "pl.k.address": "地址",
+ "err.title": "最近错误",
+ "err.note": "测试版错误记录 — 只保存在本设备，不会发送到任何地方。复制后粘贴到工作对话中。",
+ "err.none": "没有记录的错误。",
+ "err.copy": "复制（{n}条）",
+ "err.clear": "清除",
+ "err.copied": "已复制错误记录",
+ "err.copyFail": "无法复制。请长按文字进行复制",
+ "err.cleared": "已清除错误记录"
 }

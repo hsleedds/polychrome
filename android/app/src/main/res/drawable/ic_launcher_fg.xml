@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 적응형 아이콘 앞면: 108dp 칸에서 사방 18dp 띄워 72dp에 로고 전체를 그림.
+     물방울(가운데 약 60%)은 모양 틀(지름 66dp 안전 영역) 안에 들어가고, 잘리는 가장자리는 바탕색과 같은 남색이라 티가 안 남 -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/ic_logo"
+    android:inset="18dp" />

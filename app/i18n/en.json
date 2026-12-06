@@ -910,5 +910,13 @@
  "pl.shortLink": "Short links (naver.me, kko.to, maps.app.goo.gl…) don't contain coordinates. Open the link in the map app and paste the full link from the address bar.",
  "pl.linkNoCoord": "Couldn't find coordinates in this map link. Tap the spot on the map, then share or paste the full link.",
  "pl.linkPlace": "Location from map link",
- "pl.k.address": "Address"
+ "pl.k.address": "Address",
+ "err.title": "Recent errors",
+ "err.note": "Test-build error log — kept only on this device and never sent anywhere. Copy it and paste it into the work chat.",
+ "err.none": "No errors recorded.",
+ "err.copy": "Copy ({n})",
+ "err.clear": "Clear",
+ "err.copied": "Error log copied",
+ "err.copyFail": "Couldn't copy. Long-press the text to copy it",
+ "err.cleared": "Error log cleared"
 }
