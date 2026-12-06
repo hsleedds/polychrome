@@ -1,7 +1,7 @@
 # RainCatch 핸드오프 (저장소 hsleedds/polychrome)
 
 > 작업 시작 전에 이 파일을 먼저 읽고, 작업이 끝나거나 중요한 결정을 내리면 갱신한다. 1~2쪽 이내.
-> 마지막 갱신: 2026-12-06 (RainCatch 창)
+> 마지막 갱신: 2026-12-06 23:00 (RainCatch 창)
 
 ## 현재 상태
 - 사진가 중심 세계 날씨 웹앱. 앱 이름 **RainCatch**(내부 이름 Polychrome). 빌드 없는 순수 ES 모듈 + `core/*.js`(UMD).
@@ -19,6 +19,7 @@
 - 구글 지도 계산 안 씀 — 자체 지형(Terrarium)·랜드마크 엔진. 지도 타일은 개발용 OSM, 출시 전 카카오/MapTiler.
 
 ## 실행·시험·배포
+- **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). main에 웹앱·android가 바뀌면 GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름 「RainCatch 시험판」, id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
 - 시험: `node test/run.mjs`(전부 통과해야 커밋). 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`.
 - 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
 - 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.

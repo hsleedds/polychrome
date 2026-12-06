@@ -1,0 +1,86 @@
+# RainCatch 안드로이드 시험판(APK) 만들기
+# main에 웹앱·android 폴더가 바뀌어 올라오면 GitHub 서버에서 APK를 만들고
+# 시험판 릴리스(android-test)에 올린다. 손님용 배포가 아니라 HS 폰 시험용.
+name: android-test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "app/**"
+      - "core/**"
+      - "data/**"
+      - "android/**"
+      - ".github/workflows/android-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-test
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.14.3"
+
+      # 시험판 서명 열쇠: 저장소에 넣지 않고 Actions 캐시에만 둔다(같은 열쇠 → 덮어 설치 가능).
+      - name: 서명 열쇠 캐시
+        id: ks
+        uses: actions/cache@v4
+        with:
+          path: ~/rc-test.jks
+          key: raincatch-test-keystore-v1
+
+      - name: 서명 열쇠 만들기(처음 한 번)
+        if: steps.ks.outputs.cache-hit != 'true'
+        run: |
+          keytool -genkeypair -keystore ~/rc-test.jks -alias raincatch -keyalg RSA -keysize 2048 \
+            -validity 10000 -storepass raincatch-test -keypass raincatch-test -dname "CN=RainCatch Test"
+
+      - name: 웹앱 파일 넣기
+        run: |
+          A=android/app/src/main/assets
+          rm -rf "$A" && mkdir -p "$A"
+          cp index.html "$A"/
+          cp -r app core data "$A"/
+
+      - name: APK 만들기
+        working-directory: android
+        env:
+          RC_KEYSTORE_PASSWORD: raincatch-test
+          RC_VERSION_CODE: ${{ github.run_number }}
+          RC_VERSION_NAME: 0.1-test.${{ github.run_number }}
+        run: |
+          export RC_KEYSTORE_FILE="$HOME/rc-test.jks"
+          gradle --no-daemon assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk ../RainCatch-test.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RainCatch-test-apk
+          path: RainCatch-test.apk
+          retention-days: 14
+
+      - name: 시험판 릴리스(android-test) 갱신
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT=$(git rev-parse --short HEAD)
+          gh release delete android-test --cleanup-tag -y || true
+          gh release create android-test RainCatch-test.apk --prerelease --target "$GITHUB_SHA" \
+            --title "RainCatch 안드로이드 시험판 #${{ github.run_number }} ($SHORT)" \
+            --notes "HS 폰 시험용(손님용 배포 아님). 커밋 $SHORT 기준."

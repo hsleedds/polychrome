@@ -1,0 +1,47 @@
+plugins {
+    id "com.android.application"
+}
+
+// 시험판 서명: GitHub Secrets(ANDROID_KEYSTORE_B64 등)에서 받은 keystore. 없으면 디버그 서명.
+def ksFile = System.getenv("RC_KEYSTORE_FILE")
+
+android {
+    namespace "net.raincatch.app"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "net.raincatch.app.test"
+        minSdk 24
+        // 34: 화면 위아래(상태 표시줄) 강제 겹침 없이 시험. 출시 때 35로 올리며 safe-area 확인.
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv("RC_VERSION_CODE") ?: "1")
+        versionName System.getenv("RC_VERSION_NAME") ?: "0.1-test"
+    }
+
+    signingConfigs {
+        if (ksFile) {
+            test {
+                storeFile file(ksFile)
+                storePassword System.getenv("RC_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("RC_KEY_ALIAS") ?: "raincatch"
+                keyPassword System.getenv("RC_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig ksFile ? signingConfigs.test : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation "androidx.webkit:webkit:1.12.1"
+}

@@ -1,0 +1,5 @@
+android/app/src/main/assets/
+android/**/build/
+android/.gradle/
+android/local.properties
+*.apk
