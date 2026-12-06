@@ -1,0 +1,96 @@
+# RainCatch 장소 검색 색인 만들기 (HS 12-07: 카카오·MapTiler 유료 → OpenStreetMap 색인, 0원)
+# 매달 Geofabrik 한국 OSM 자료를 받아 사진가·드론에 쓸 이름 있는 장소만 골라 작은 조각(JSON)으로 자르고,
+# 따로 떨어진 가지 places-data 에 올린다(main 이력과 섞지 않음, 매번 새로 덮어씀).
+# 앱은 jsDelivr 로 읽는다: https://cdn.jsdelivr.net/gh/hsleedds/polychrome@places-data/kr/meta.json
+# 표시 의무(ODbL 1.0): 「지도 © OpenStreetMap 기여자」. 우리 자료(data/landmarks.json 등)와 섞지 않는다.
+name: places-index
+
+on:
+  schedule:
+    - cron: "17 18 3 * *" # 매달 4일 03:17 KST (Geofabrik 갱신 뒤, 정각 피함)
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "tools/places/**"
+      - ".github/workflows/places-index.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: places-index
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 1 osmium 설치
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q osmium-tool python3
+          osmium --version | head -1
+
+      - name: 2 색인 스크립트 시험
+        run: python3 tools/places/test_build.py
+
+      - name: 3 한국 OSM 내려받기
+        run: |
+          curl -fsSL --retry 3 -o kr.osm.pbf https://download.geofabrik.de/asia/south-korea-latest.osm.pbf
+          ls -la kr.osm.pbf
+
+      - name: 4 필요한 장소만 거르기
+        run: |
+          osmium tags-filter kr.osm.pbf \
+            nwr/place=city,town,village,hamlet,suburb,quarter,neighbourhood,island,islet \
+            nwr/natural=peak,volcano,beach,cape,cliff,waterfall,bay,ridge,saddle,hot_spring,rock,valley \
+            nwr/tourism=viewpoint,attraction,museum,camp_site,picnic_site,theme_park,zoo \
+            nwr/historic \
+            nwr/leisure=park,nature_reserve,garden,golf_course,marina \
+            nwr/amenity=place_of_worship \
+            nwr/man_made=lighthouse,tower,bridge,pier \
+            nwr/waterway=dam,waterfall \
+            nwr/aeroway=aerodrome,heliport \
+            nwr/railway=station \
+            nwr/boundary=national_park,protected_area \
+            nwr/mountain_pass=yes \
+            -o filtered.osm.pbf --overwrite
+          ls -la filtered.osm.pbf
+
+      - name: 5 GeoJSON 으로 내보내기(면·선은 중심점을 파이썬에서)
+        run: |
+          osmium export filtered.osm.pbf -f geojsonseq -a type,id -o places.geojsonseq --overwrite
+          wc -l places.geojsonseq
+
+      - name: 6 조각 만들기
+        run: |
+          python3 tools/places/build_index.py places.geojsonseq out/kr \
+            "OpenStreetMap · Geofabrik south-korea-latest ($(date -u +%Y-%m-%d))"
+          du -sh out/kr
+          python3 -c "import json;m=json.load(open('out/kr/meta.json'));print('count',m['count'],'shards',len(m['shards']))"
+          find out/kr -name '*.json' -size +300k -exec ls -la {} \; || true
+
+      - name: 7 places-data 가지에 올리기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp tools/places/DATA_README.md out/README.md
+          cd out
+          git init -q -b places-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "장소 색인 $(date -u +%Y-%m-%d) (OSM 기반, ODbL 1.0)"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" places-data
+
+      - name: 8 jsDelivr 캐시 비우기
+        run: |
+          cd out
+          for f in $(find kr -name '*.json' | sort); do
+            curl -fsS --max-time 20 -o /dev/null "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@places-data/$f" || echo "purge 실패 $f"
+          done
+          echo "purge 끝"

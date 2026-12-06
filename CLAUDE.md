@@ -1,7 +1,7 @@
 # RainCatch 핸드오프 (저장소 hsleedds/polychrome)
 
 > 작업 시작 전에 이 파일을 먼저 읽고, 작업이 끝나거나 중요한 결정을 내리면 갱신한다. 1~2쪽 이내.
-> 마지막 갱신: 2026-12-07 06:10 (RainCatch 창)
+> 마지막 갱신: 2026-12-07 (RainCatch 창 · 장소 검색 OSM 색인)
 
 ## 현재 상태
 - 사진가 중심 세계 날씨 웹앱. 앱 이름 **RainCatch**(내부 이름 Polychrome). 빌드 없는 순수 ES 모듈 + `core/*.js`(UMD).
@@ -12,15 +12,16 @@
 
 ## 확정 결정과 이유
 - **출사 이용권(HS 12-06)**: 처음 쓰는 날부터 7일 무료(로그인 없이, 기기 기준) → 회원 가입하면 가입 시점부터 다시 7일(계정당 1번) → 비회원은 기능마다 광고 1번 = 그 기능 24시간(본 시점부터), 회원은 광고 1번 = 모든 출사 기능 24시간(다른 기기도). 화산·지진은 항상 무료. 관리자는 항상 열림. `app/access.js`(판정) · `app/ui/adgate.js`(잠금 화면·광고) · 깃발 `ad_gate`. 광고는 지금 시험용 5초 화면 → 출시 때 AdMob/Ad Manager 보상형. 회원 가입·계정 동기화는 아직(Supabase 인증 = HS 확인 필요). 가입 방식(HS 12-06 11:50 확정): **이메일 가입(확인 메일) + 구글 + 애플**, 카카오는 넣지 않음. 중복 혜택 막기 = ② 기기당 1번(앱: 애플 DeviceCheck·Play Integrity / 웹은 브라우저 기록 기준이라 약함) + ④ 일회용 메일 도메인 차단·Gmail 변형(+, 점) 묶기. 가입 혜택 7일은 계정당 1번이면서 기기당 1번. 앱 안 탈퇴 필수(애플 연결 해제 포함). 휴대폰 본인인증은 악용이 보이면 그때.
-- **건당 비용 제한(HS 12-06)**: ① Open-Meteo는 서버 공용 캐시(Edge Function `om`, 5 km 칸·30분, 대기질 60분, 지명 하루)로 — 깃발 `om_proxy`(함수 배포·OPEN_METEO_KEY 뒤 켬), 상용 키는 서버에만. ② 장소 검색은 기기당 하루 30회(서버로 나가는 검색만, 관리자 무제한) `SEARCH_DAILY_MAX`.
+- **건당 비용 제한(HS 12-06)**: ① Open-Meteo는 서버 공용 캐시(Edge Function `om`, 5 km 칸·30분, 대기질 60분, 지명 하루)로 — 깃발 `om_proxy`(함수 배포·OPEN_METEO_KEY 뒤 켬), 상용 키는 서버에만. ② 장소 검색 상한은 Open-Meteo 지명 검색만 기기당 하루 100회(`SEARCH_DAILY_MAX`, 관리자 무제한) — 정적 OSM 색인·우리 자료는 건당 비용이 없어 상한 없음(12-07).
 - 사용자에게 **우리 예측은 당분간 안 보여 줌**. 예보 출처는 사용자가 리드타임 단계별로 고름 → 기상예보업 등록 불필요(HS 12-05).
 - 정확도 묶음: 10일 전(10·9·8일) · 7일 전(7~4일) · 3일 전(3·2일) · 1일 전 — 계산은 1일 단위로 다 하고 화면만 묶음. 마지막 하루는 6시간 전 칸 추가 제안(HS 답 대기).
 - 기관 값은 **출처와 함께 그대로**(판정 없음, SPEC §11 A). 대화창·뜨는 창 배경 = 앱 바탕색 30%, 화면 속 칸(카드·메뉴·타일·메인 카드) 배경 = 칸 색 30%(`--panel`), 국기 진하기 70%(`--flag-alpha`) — HS 12-06.
-- 구글 지도 계산 안 씀 — 자체 지형(Terrarium)·랜드마크 엔진. 지도 타일은 개발용 OSM, 출시 전 카카오/MapTiler.
+- **카카오·MapTiler 안 씀(HS 12-07)**: 카카오 무료 한도는 계정당 앱 하나뿐이라 RainCatch는 유료 → 무료 방식으로. **장소 검색** 순서 = ① 우리 자료(시·군·구 목록 + `data/landmarks.json`) ② 한국 OSM 색인(`app/places-index.js`) ③ Open-Meteo 지명(한국에서 같은 이름이 없을 때, `viaOm`). OSM 색인 = Actions `places-index`가 매달 Geofabrik 한국 자료를 이름 첫 글자별 조각으로 잘라 `places-data` 가지에 올림 → jsDelivr로 필요한 조각 하나만 받음(0원). 색인이 없거나 못 받으면 조용히 ①·③만. ODbL 표시 「지도 © OpenStreetMap 기여자」(검색 결과 + 설정 출처). OSM 자료는 우리 DB(landmarks 등)와 섞지 않음. Nominatim은 깃발 `nominatim_dev`(기본 꺼짐)일 때만. 서버 함수 `places`(카카오)는 쓰지 않음.
+- **지도 바탕(계획만, 12-07)**: 한국 = 브이월드 배경지도, 해외 = OSM 기반 자체 지도 조각(Protomaps). 지금 타일은 개발용 OSM. 구글 지도 계산 안 씀 — 자체 지형(Terrarium)·랜드마크 엔진.
 
 ## 실행·시험·배포
 - **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). main에 웹앱·android가 바뀌면 GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름 「RainCatch 시험판」, id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
-- 시험: `node test/run.mjs`(전부 통과해야 커밋). 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`.
+- 시험: `node test/run.mjs`(전부 통과해야 커밋) · 장소 색인 스크립트 `python3 tools/places/test_build.py`. 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`.
 - 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
 - 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.
 - Supabase: 표·함수 **추가**는 apply_migration으로 바로, 삭제·변경·Edge Function 배포는 HS 확인 먼저. 비밀 키는 대시보드 Secrets에만.
@@ -28,13 +29,13 @@
 ## 다음 할 일
 1. 앱 설치 아이콘(manifest)·스토어용 크기는 출시 때.
 2. 대화창 흐림(14px) 결정 · Open-Meteo 상용 구독(출시 전 필수).
-3. 키 받으면: 카카오(장소 검색·지도) · MapTiler · VWorld · GIS건물통합정보 · API허브(과거 예보로 정확도 학습).
+3. 키 받으면: VWorld(배경지도·공역) · GIS건물통합정보 · API허브(과거 예보로 정확도 학습). 지도 바탕 만들기(브이월드 + Protomaps).
 4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin · quakes · places.
 5. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
 
 ## 주의할 점
 - `app/i18n/*.json` 새 키는 **ko·en에 먼저**, 다른 4개 언어도 같은 키로(검사기 통과).
-- Nominatim(장소 검색)·OSM 타일은 개발용 정책(1초 1회) — 출시 전 교체.
+- OSM 타일은 개발용 정책 — 출시 전 브이월드/Protomaps로. 색인 조각 규칙을 바꾸면 `tools/places/build_index.py`·`app/places-index.js`·`test/fixtures/places-keys.json` 셋을 같이.
 - 드론 규정·허가 안내(`data/drone/*.json`)는 확인 날짜를 꼭 갱신.
 - 비밀 키·개인 위치를 저장소·허브에 적지 않는다.
 

@@ -7,7 +7,8 @@ import { t, lang, cityName } from "../i18n.js";
 import { esc, header } from "./dom.js";
 import { viaOm } from "../om-proxy.js";
 import { icon } from "../icons.js";
-import { localPlaces, remotePlaces, dedupePlaces, PLACE_SOURCE, SEARCH_DAILY_MAX } from "../place-search.js";
+import { localPlaces, remotePlaces, dedupePlaces, placeSources, usesOsm, SEARCH_DAILY_MAX } from "../place-search.js";
+import { OSM_COPYRIGHT } from "../places-index.js";
 import { safeStorage } from "../state.js";
 import { tfetch, cacheGet, cachePut } from "../data.js";
 import { localNow } from "../core.js";
@@ -297,7 +298,9 @@ export function renderDrone(root, ctx) {
     ul.innerHTML = list.map((r, i) => `<li><button type="button" class="result" data-place="${i}"><span class="r-n">${esc(r.name)}</span><span class="r-s muted">${esc(r.sub || "")}</span></button></li>`).join("")
       + (loading ? `<li class="muted"><span class="spin sm" aria-hidden="true"></span> ${esc(t("search.searching"))}</li>` : "")
       + (!loading && !list.length && q.value.trim() ? `<li class="muted">${esc(t("search.none"))}</li>` : "")
-      + (!loading && list.length ? `<li class="muted tiny">${esc(t("dr.searchSrc", { src: PLACE_SOURCE }))}</li>` : "");
+      + (!loading && placeSources(list) ? `<li class="muted tiny">${esc(t("dr.searchSrc", { src: placeSources(list) }))}</li>` : "")
+      // ODbL 표시 의무: OSM 결과가 보일 때 작은 글씨로
+      + (usesOsm(list) ? `<li class="muted tiny"><a href="${OSM_COPYRIGHT}" target="_blank" rel="noopener">${esc(t("pl.osmAttr"))}</a></li>` : "");
   };
   q.addEventListener("input", () => {
     const v = q.value.trim(), my = ++qseq, L = lang();
@@ -306,11 +309,12 @@ export function renderDrone(root, ctx) {
     if (v.length < 2) { drawResults(local, false); return; }
     drawResults(local, true);
     qtm = setTimeout(async () => {
-      const { list: remote, limited } = await remotePlaces(v, L, { unlimited: !!ctx.store.get().admin });
+      const ref = fin(P.lat) && fin(P.lon) ? { lat: P.lat, lon: P.lon } : null;
+      const { list: remote, limited } = await remotePlaces(v, L, { unlimited: !!ctx.store.get().admin, ref, local, label: (g) => t("pl.k." + g) });
       if (my !== qseq || !root.isConnected) return;
       drawResults(dedupePlaces([...local, ...remote]).slice(0, 12), false);
       if (limited) ul.insertAdjacentHTML("beforeend", `<li class="muted">${esc(t("dr.searchLimit", { n: SEARCH_DAILY_MAX }))}</li>`);
-    }, 700); // 입력이 멈춘 뒤 한 번만 (Nominatim 1초 1회 정책)
+    }, 450); // 입력이 멈춘 뒤 한 번만 (색인 조각은 한 번 받으면 기기에 보관)
   });
   q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); q.blur(); } });
 

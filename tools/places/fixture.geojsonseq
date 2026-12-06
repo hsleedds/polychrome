@@ -1,0 +1,13 @@
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [127.18172, 37.47871]}, "properties": {"@type": "node", "@id": 1, "historic": "castle", "name": "남한산성", "name:en": "Namhansanseong", "wikidata": "Q1"}}
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [126.9779, 37.6587]}, "properties": {"@type": "node", "@id": 2, "natural": "peak", "name": "북한산 백운대", "name:en": "Baegundae", "ele": "836", "wikidata": "Q2"}}
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [126.98, 37.66]}, "properties": {"@type": "node", "@id": 3, "place": "hamlet", "name": "북한마을"}}
+{"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [[[127.0, 37.0], [127.02, 37.0], [127.02, 37.02], [127.0, 37.02], [127.0, 37.0]]]}, "properties": {"@type": "way", "@id": 4, "leisure": "park", "name": "시험공원 (Test Park)"}}
+{"type": "Feature", "geometry": {"type": "LineString", "coordinates": [[128.0, 36.0], [128.02, 36.0]]}, "properties": {"@type": "way", "@id": 5, "man_made": "bridge", "name": "광안대교", "name:en": "Gwangan Bridge"}}
+{"type": "Feature", "geometry": {"type": "MultiPolygon", "coordinates": [[[[126.5, 33.3], [126.6, 33.3], [126.6, 33.4], [126.5, 33.4], [126.5, 33.3]]], [[[126.0, 33.0], [126.001, 33.0], [126.001, 33.001], [126.0, 33.0]]]]}, "properties": {"@type": "relation", "@id": 6, "boundary": "national_park", "name": "한라산국립공원", "name:en": "Hallasan National Park", "wikidata": "Q6"}}
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [127.1, 37.5]}, "properties": {"@type": "node", "@id": 7, "amenity": "place_of_worship", "religion": "buddhist", "name": "봉은사"}}
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [127.1, 37.5]}, "properties": {"@type": "node", "@id": 8, "amenity": "cafe", "name": "카페"}}
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [127.2, 37.5]}, "properties": {"@type": "node", "@id": 9, "natural": "peak", "ele": "100"}}
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [129.0, 35.1]}, "properties": {"@type": "node", "@id": 10, "man_made": "tower", "tower:type": "observation", "name": "Busan Tower", "name:ko": "부산타워"}}
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [127.0, 37.5]}, "properties": {"@type": "node", "@id": 11, "railway": "station", "name": "7호선역"}}
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [127.18, 37.478]}, "properties": {"@type": "way", "@id": 12, "historic": "castle", "name": "남한산성"}}
+not json

@@ -14,7 +14,9 @@ export const DEFAULT_FLAGS = Object.freeze({
   aurora_alert: false,
   aurora_cams: true,  // 오로라 도시 「실시간 카메라」 카드 (data/aurora-cams.json, 탭해야 YouTube 로드)
   aurora_seen: false, // 「봤다/못 봤다」 버튼
-  places: false,
+  places: false,      // 카카오 장소 검색(server/functions/places) — 쓰지 않음(HS 12-07: 유료 → OSM 색인으로 대체)
+  // 개발용 Nominatim 장소 검색(1초 1회 정책이라 손님에게는 안 씀). 시험할 때만 켬.
+  nominatim_dev: false,
   tides: false,
   buildings: false,
   maps: false,
@@ -66,5 +68,6 @@ export const ATTRIBUTION = Object.freeze([
   { key: "noaa", url: "https://www.swpc.noaa.gov/" },
   { key: "usgs", url: "https://earthquake.usgs.gov/" },
   { key: "geonames", url: "https://www.geonames.org/" },
+  { key: "osm", url: "https://www.openstreetmap.org/copyright" }, // 장소 검색 색인(ODbL) — HS 12-07
   { key: "tabler", url: "https://tabler.io/icons" },
 ]);

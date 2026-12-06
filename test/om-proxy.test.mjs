@@ -28,16 +28,20 @@ test("om 프록시: 5 km 칸 캐시 키·허용 주소·상용 키", () => {
   P.setOmProxy(false);
 });
 
-test("장소 검색 하루 상한 (기기당 30회, 같은 글자 재검색·관리자는 안 셈)", async () => {
+test("장소 검색 하루 상한 (Open-Meteo 지명만 기기당 100회, 같은 글자 재검색·관리자는 안 셈)", async () => {
   const mem = new Map();
-  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  globalThis.localStorage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)), removeItem: (k) => mem.delete(k) };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async () => { throw new Error("오프라인"); };
+  const I = await import("../app/places-index.js"); I._setFetch(null);
   const S = await import("../app/place-search.js");
-  assert.equal(S.SEARCH_DAILY_MAX, 30);
-  mem.set("pc:placeq:v1", JSON.stringify({ d: new Date().toISOString().slice(0, 10), n: 30 }));
+  assert.equal(S.SEARCH_DAILY_MAX, 100);
+  mem.set("pc:placeq:v1", JSON.stringify({ d: new Date().toISOString().slice(0, 10), n: 100 }));
   assert.equal(S.searchQuota().left, 0);
   const r = await S.remotePlaces("한계시험", "ko");
   assert.equal(r.limited, true); assert.deepEqual(r.list, []);
-  mem.set("pc:placeq:v1", JSON.stringify({ d: "2000-01-01", n: 99 })); // 날짜 바뀌면 다시 30
-  assert.equal(S.searchQuota().left, 30);
+  mem.set("pc:placeq:v1", JSON.stringify({ d: "2000-01-01", n: 99 })); // 날짜 바뀌면 다시 100
+  assert.equal(S.searchQuota().left, 100);
+  globalThis.fetch = realFetch;
   delete globalThis.localStorage;
 });

@@ -1,3 +1,4 @@
+// 쓰지 않음(HS 12-07: 카카오 유료 → OSM 색인으로 대체) — 앱은 app/places-index.js(정적 OSM 조각)를 씀. 기록용으로만 남김.
 // Polychrome · 카카오 장소 검색 프록시 (Supabase Edge Function: places) — 스위치 places
 // 배포: Edge Functions → Deploy a new function → Via Editor → 이름 "places" → 이 파일 붙여넣기 → Verify JWT OFF
 // 비밀값: KAKAO_REST_KEY (카카오 디벨로퍼스 → 내 애플리케이션 → 앱 키 → REST API 키)
