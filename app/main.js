@@ -159,7 +159,9 @@ async function boot() {
     });
   }
   await Promise.race([loadFlags(), new Promise((r) => setTimeout(r, 1500))]);
-  setOmProxy(flag("om_proxy"));
+  // 시험용: 주소에 ?om=1 이면 서버 캐시(om)를 켜고, ?om=0 이면 끈다(깃발보다 먼저). 그 밖에는 서버 깃발 om_proxy.
+  const omQ = new URLSearchParams(location.search).get("om");
+  setOmProxy(omQ === "1" ? true : omQ === "0" ? false : flag("om_proxy"));
   stack.push(location.hash || "#/weather");
   if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/weather");
   render();

@@ -1,14 +1,14 @@
 # RainCatch 핸드오프 (저장소 hsleedds/polychrome)
 
 > 작업 시작 전에 이 파일을 먼저 읽고, 작업이 끝나거나 중요한 결정을 내리면 갱신한다. 1~2쪽 이내.
-> 마지막 갱신: 2026-12-06 23:00 (RainCatch 창)
+> 마지막 갱신: 2026-12-07 06:10 (RainCatch 창)
 
 ## 현재 상태
 - 사진가 중심 세계 날씨 웹앱. 앱 이름 **RainCatch**(내부 이름 Polychrome). 빌드 없는 순수 ES 모듈 + `core/*.js`(UMD).
 - 화면: 날씨(A/B 배치) · 출사(출사 예보 · 촬영 라인 · 해·달 맞추기[실루엣/3D/드론뷰] · 오로라[실시간 카메라] · 드론[장소 검색·공역·허가 안내] · 화산·지진) · 설정.
 - **언어 6개**(12-06): 한국어·English·日本語·简体中文·Español·Français. 국기 동그라미 버튼(날씨 화면 오른쪽 위 21px + 설정; 한국은 태극 무늬만). 빠진 문구는 영어→한국어 순으로 채움. `_ko/_en` 두 칸 자료는 한국어가 아니면 영어(`dataLang()`).
 - **시작 화면**(12-06): 로고·이름을 화면 위쪽 3분의 1 가운데에, 3.5초 + 0.35초 사라짐(HS 12-06), 탭하면 건너뜀, 최대 6초. 로고 = HS가 확정한 「물방울 속 무지개·빛」 이미지(디자인 아티팩트 「Polychrome 아이콘 시안」의 원본 1024px, 수정 없이 사용) → `app/icons/logo-512.jpg`(시작 화면), `apple-touch-icon.png`·`icon-192.png`·`favicon-64.png`. `favicon.svg`는 옛 임시 아이콘(안 씀).
-- 서버(Supabase **polychrome**, 서울): `golfwx` 가동(12-05, Roundcast·ShotLab용 골프장 날씨). 그 밖의 함수(air·collect·observe·score·aurora·admin·quakes·places)는 아직 배포 전.
+- 서버(Supabase **polychrome**, 서울): `golfwx` 가동(12-05, Roundcast·ShotLab용 골프장 날씨) · `om` 가동(12-07 HS 「배포해」, Open-Meteo 공용 캐시 — 같은 5 km 칸 두 번째 요청 HIT 확인, 지금은 무료 API라 상용 키 전까지 깃발 `om_proxy` 끔, 시험은 주소에 `?om=1`). 12-07 발견·수정: service_role에 서버 전용 표 권한이 없어 golfwx 캐시·호출 제한이 그동안 동작 안 했음 → `sql/07` 권한 추가. 안드로이드 앱 주소(`https://appassets.androidplatform.net`)는 om만 허용 — 다른 함수 배포 때 ORIGINS에 추가. 그 밖의 함수(air·collect·observe·score·aurora·admin·quakes·places)는 아직 배포 전.
 
 ## 확정 결정과 이유
 - **출사 이용권(HS 12-06)**: 처음 쓰는 날부터 7일 무료(로그인 없이, 기기 기준) → 회원 가입하면 가입 시점부터 다시 7일(계정당 1번) → 비회원은 기능마다 광고 1번 = 그 기능 24시간(본 시점부터), 회원은 광고 1번 = 모든 출사 기능 24시간(다른 기기도). 화산·지진은 항상 무료. 관리자는 항상 열림. `app/access.js`(판정) · `app/ui/adgate.js`(잠금 화면·광고) · 깃발 `ad_gate`. 광고는 지금 시험용 5초 화면 → 출시 때 AdMob/Ad Manager 보상형. 회원 가입·계정 동기화는 아직(Supabase 인증 = HS 확인 필요). 가입 방식(HS 12-06 11:50 확정): **이메일 가입(확인 메일) + 구글 + 애플**, 카카오는 넣지 않음. 중복 혜택 막기 = ② 기기당 1번(앱: 애플 DeviceCheck·Play Integrity / 웹은 브라우저 기록 기준이라 약함) + ④ 일회용 메일 도메인 차단·Gmail 변형(+, 점) 묶기. 가입 혜택 7일은 계정당 1번이면서 기기당 1번. 앱 안 탈퇴 필수(애플 연결 해제 포함). 휴대폰 본인인증은 악용이 보이면 그때.
@@ -29,7 +29,7 @@
 1. 앱 설치 아이콘(manifest)·스토어용 크기는 출시 때.
 2. 대화창 흐림(14px) 결정 · Open-Meteo 상용 구독(출시 전 필수).
 3. 키 받으면: 카카오(장소 검색·지도) · MapTiler · VWorld · GIS건물통합정보 · API허브(과거 예보로 정확도 학습).
-4. 남은 서버 함수 배포(HS 승인): `om`(새로, 결정 ①) · air · collect · observe · score · aurora · admin · quakes · places.
+4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin · quakes · places.
 5. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
 
 ## 주의할 점

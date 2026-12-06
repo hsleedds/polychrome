@@ -8,7 +8,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { normalize } from "./norm.js";
 
-const ORIGINS = ["https://hsleedds.github.io", "https://raw.githack.com"];
+const ORIGINS = ["https://hsleedds.github.io", "https://raw.githack.com", "https://appassets.androidplatform.net"]; // 마지막: 안드로이드 앱(WebView)
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const PER_IP_HOUR = 1200, PER_DAY = 300000;
 
