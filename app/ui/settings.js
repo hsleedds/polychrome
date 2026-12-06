@@ -5,31 +5,31 @@ import { esc, header, toast, actionSheet } from "./dom.js";
 import { icon } from "../icons.js";
 import { ATTRIBUTION, APP_VERSION, MAX_CITIES } from "../config.js";
 import { allFlags, flag } from "../data.js";
-import { PRESETS, TIER_OPTIONS, ONE_MODEL_OPTIONS, NOT_READY, isKmaKey, isLocked, effectivePreset, sanitizeFsrc } from "../sources.js";
+import { PRESETS, TIER_OPTIONS, ONE_MODEL_OPTIONS, notReady, isKmaKey, isLocked, effectivePreset, sanitizeFsrc } from "../sources.js";
 import { coreInfo } from "../core.js";
 
 const seg = (name, val, opts) => `<div class="seg" role="radiogroup" aria-label="${esc(t("set." + name))}">${opts.map(([v, label]) => `<button role="radio" aria-checked="${v === val}" class="${v === val ? "on" : ""}" data-set="${name}" data-v="${v}">${esc(label)}</button>`).join("")}</div>`;
 
 /* ---- SPEC 12 예보 출처 ---- */
-const optLabel = (k) => {
+const optLabel = (k, nr) => {
   const name = t("fsrc.name." + k);
-  if (NOT_READY.includes(k)) return t("fsrc.opt.notReady", { name });
+  if (nr.includes(k)) return t("fsrc.opt.notReady", { name });
   if (isKmaKey(k)) return t("fsrc.opt.krOnly", { name });
   return t.has("fsrc.desc." + k) ? t("fsrc.opt.model", { name, desc: t("fsrc.desc." + k) }) : name;
 };
-const selectHTML = (attr, opts, val, label) => `<select ${attr} aria-label="${esc(label)}">${opts.map((k) => `<option value="${esc(k)}"${k === val ? " selected" : ""}${NOT_READY.includes(k) ? " disabled" : ""}>${esc(optLabel(k))}</option>`).join("")}</select>`;
+const selectHTML = (attr, opts, val, label, nr = notReady(false)) => `<select ${attr} aria-label="${esc(label)}">${opts.map((k) => `<option value="${esc(k)}"${k === val ? " selected" : ""}${nr.includes(k) ? " disabled" : ""}>${esc(optLabel(k, nr))}</option>`).join("")}</select>`;
 
-/** 설정 → 예보 출처 카드 (순수 HTML). gate: pro_gate 스위치 */
-export function fsrcSectionHTML(fsrcRaw, gate) {
-  const f = sanitizeFsrc(fsrcRaw), eff = effectivePreset(f, gate);
+/** 설정 → 예보 출처 카드 (순수 HTML). gate: pro_gate 스위치, midOn: kma_mid 스위치(기상청 중기 선택 가능) */
+export function fsrcSectionHTML(fsrcRaw, gate, midOn = false) {
+  const f = sanitizeFsrc(fsrcRaw), eff = effectivePreset(f, gate), nr = notReady(midOn);
   const rows = PRESETS.map((p) => {
     const locked = isLocked(p, gate), on = eff === p;
     const badge = locked ? ` <span class="pro-badge">${icon("lock", { cls: "sm" })}Pro</span>` : "";
     let extra = "";
     if (on && p === "one-model") extra = `<div class="fsrc-sel"><label class="fsrc-row"><span>${esc(t("fsrc.model"))}</span>${selectHTML('data-fsrc="model"', ONE_MODEL_OPTIONS, f.model, t("fsrc.model"))}</label></div>`;
-    if (on && p === "custom") extra = `<div class="fsrc-sel">${["now", "short", "mid"].map((id) => `<label class="fsrc-row"><span>${esc(t("fsrc.tier." + id))}</span>${selectHTML(`data-fsrc-tier="${id}"`, TIER_OPTIONS[id], f.tiers[id], t("fsrc.tier." + id))}</label>`).join("")}</div>`;
+    if (on && p === "custom") extra = `<div class="fsrc-sel">${["now", "short", "mid"].map((id) => `<label class="fsrc-row"><span>${esc(t("fsrc.tier." + id))}</span>${selectHTML(`data-fsrc-tier="${id}"`, TIER_OPTIONS[id], f.tiers[id], t("fsrc.tier." + id), nr)}</label>`).join("")}</div>`;
     return `<div class="fsrc-opt${on ? " on" : ""}${locked ? " locked" : ""}"><label class="fsrc-pick"><input type="radio" name="fsrc-preset" value="${p}"${on ? " checked" : ""}${locked ? ' disabled aria-disabled="true"' : ""}>
-      <span class="fo-body"><span class="fo-title">${esc(t("fsrc.preset." + p))}${badge}</span><small class="muted">${esc(t("fsrc.preset." + p + ".desc"))}</small></span></label>${extra}</div>`;
+      <span class="fo-body"><span class="fo-title">${esc(t("fsrc.preset." + p))}${badge}</span><small class="muted">${esc(t("fsrc.preset." + p + ".desc" + (p === "kma-first" && midOn ? "Mid" : "")))}</small></span></label>${extra}</div>`;
   }).join("");
   const gated = gate && isLocked(f.preset, gate) ? `<p class="fsrc-gate tiny">${icon("lock", { cls: "sm" })} ${esc(t("fsrc.gateNote", { preset: t("fsrc.preset." + f.preset) }))}</p>` : "";
   return `<section class="card fsrc"><h3 class="card-h" id="fsrc-h">${esc(t("fsrc.title"))}</h3>
@@ -54,7 +54,7 @@ export function renderSettings(root, ctx) {
       ${cities.length < MAX_CITIES ? `<a class="btn ghost" href="#/add">${icon("plus", { cls: "sm" })} ${esc(t("city.add"))}</a>` : ""}
     </section>
     <section class="card"><h3 class="card-h">${esc(t("set.layout"))}</h3>${seg("layout", s.layout, [["B", t("set.layoutB")], ["A", t("set.layoutA")]])}<p class="muted tiny">${esc(t("set.layoutHint"))}</p></section>
-    ${fsrcSectionHTML(s.fsrc, flag("pro_gate"))}
+    ${fsrcSectionHTML(s.fsrc, flag("pro_gate"), flag("kma_mid"))}
     <section class="card"><h3 class="card-h">${esc(t("set.lang"))}</h3>${flagRow(s.lang)}</section>
     <section class="card"><h3 class="card-h">${esc(t("set.units"))}</h3>${seg("units", s.units, [["metric", "°C · mm · m/s"], ["imperial", "°F · in · mph"]])}</section>
     <section class="card"><h3 class="card-h">${esc(t("set.attribution"))}</h3><ul class="attr">${ATTRIBUTION.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(t("attr." + a.key))}</a><small class="muted">${esc(t("attr." + a.key + ".note"))}</small></li>`).join("")}</ul></section>
@@ -76,7 +76,7 @@ export function renderSettings(root, ctx) {
     if (!o) return;
     ctx.store.setForecastSource(o);
     const sec = root.querySelector(".fsrc");
-    if (sec) sec.outerHTML = fsrcSectionHTML(ctx.store.get().fsrc, flag("pro_gate"));
+    if (sec) sec.outerHTML = fsrcSectionHTML(ctx.store.get().fsrc, flag("pro_gate"), flag("kma_mid"));
     toast(t("fsrc.saved"));
   });
   root.addEventListener("click", async (e) => {

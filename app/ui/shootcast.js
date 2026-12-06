@@ -21,6 +21,7 @@ function srcLabel(k, res) {
   if (!k) return "";
   if (k === "kma_ultra") return t("sf.src.kma_ultra") + (res?.kmaUltraBase ? " " + t("sf.src.base", { time: res.kmaUltraBase }) : "");
   if (k === "kma_vilage") return t("sf.src.kma_vilage") + (res?.kmaBase ? " " + t("sf.src.base", { time: res.kmaBase }) : "");
+  if (k === "kma_mid") return t("sf.src.kma_mid") + (res?.kmaMidBase ? " " + t("sf.src.base", { time: res.kmaMidBase }) : "");
   if (k === "om" || k === "met") return t("srcName." + k);
   if (MODELS[k]) return t("sf.src.model", { m: t("sf.model." + k) });
   return k;

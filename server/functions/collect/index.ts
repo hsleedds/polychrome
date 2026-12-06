@@ -2,11 +2,20 @@
 // 배포: Edge Functions → Deploy a new function → Via Editor → 이름 "collect" → 이 파일 붙여넣기 → Verify JWT OFF
 // 비밀값: KMA_KEY (공공데이터포털 일반 인증키 Decoding), ADMIN_TOKEN (cron 헤더 x-cron-token 과 대조)
 // 호출: POST/GET  …/functions/v1/collect?job=kma     (매시 07분 — 기상청 단기·초단기)
-//                 …/functions/v1/collect?job=global  (3시간마다 — Open-Meteo 다중 모델 + MET Norway)
-//       선택: &force=1 (job=kma 에서 단기예보를 발표 직후가 아니어도 수집), &only=108,159 (지점 제한)
-// 저장: public.fc_snapshot (덮어쓰지 않음: on conflict do nothing)
+//                 …/functions/v1/collect?job=global  (3시간마다 — Open-Meteo 다중 모델 + MET Norway, 10일)
+//                 …/functions/v1/collect?job=mid     (06·18시 발표 40분 뒤 — 기상청 중기예보 육상·기온)
+//       선택: &force=1 (job=kma 에서 단기예보를 발표 직후가 아니어도 수집), &only=108,159 (지점 제한), &tmFc=YYYYMMDDHHmm (job=mid 발표 지정)
+// 저장(덮어쓰지 않음: on conflict do nothing)
+//   public.fc_snapshot — 시간별, 리드 72시간까지(기상청 단기·초단기, Open-Meteo, MET)
+//   public.fc_daily    — 날 단위(오전·오후·하루 강수확률·강수량, 최고·최저), 리드 0~10일 (sql/08)
+//     Open-Meteo·MET·기상청 단기는 시간별 값을 묶어서(_shared/daily-agg.js), 기상청 중기는 발표 값 그대로.
+//   72시간 넘는 시간별 값은 저장하지 않는다: 4~10일은 기관 예보 자체가 오전·오후·하루 단위(기상청 중기)이고
+//   채점도 날 단위로 하므로, 날 단위 묶음만 두면 무료 용량(500MB) 안에서 10일까지 같은 기준으로 비교할 수 있다.
+// 배포 파일(3개): index.ts + kma-mid.js + daily-agg.js  ← 둘은 server/functions/_shared 의 복사본(node tools/sync-shared.mjs)
 // 지점 목록은 data/asos-stations.json 과 같다(한 파일 배포라 여기에도 넣음 — 바꾸면 둘 다 고칠 것).
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { nearestMid, latestTmFc, prevTmFc, midUrl, midItem, parseMid, midDailyRows } from "./kma-mid.js";
+import { labelsToDaily, metToHourly, kmaVilageToHourly, toDailyRows, kmaPcpLabel, MET_PERIOD_STARTS_AT_TIME } from "./daily-agg.js";
 
 // ───────── 지점 (기상청 관측 지점 정보 https://minwon.kma.go.kr/main/obvStn.do, 2026-11-25 조회) ─────────
 const STATIONS: { stn: number; name: string; lat: number; lon: number }[] = [
@@ -53,7 +62,9 @@ const MET_UA = "Polychrome/0.1 github.com/hsleedds/polychrome"; // MET Norway �
 // 주의: kma_seamless 는 Open-Meteo 문서에 "2026-03-31 중단(KIM 전환 중)"으로 표시됨 → 값이 비면 저장하지 않음.
 const DEFAULT_MODELS = ["kma_seamless", "ecmwf_ifs", "ncep_gfs_seamless", "dwd_icon_seamless", "ukmo_seamless", "meteofrance_seamless", "cmc_gem_seamless", "jma_seamless"];
 const OM_VARS = ["precipitation", "precipitation_probability", "temperature_2m", "wind_speed_10m", "wind_gusts_10m", "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high", "visibility", "snowfall"];
-const MAX_LEAD_H = 72;
+const MAX_LEAD_H = 72;      // 시간별 저장 한도
+const OM_DAYS = 11;         // Open-Meteo 요청 일수(오늘 포함) → 리드 10일까지 날 단위 묶음
+const MAX_LEAD_D = 10;
 const BUDGET_MS = 130_000; // Edge Function 한도(약 150초) 안에서 끝내기
 const CHUNK = 6;            // 동시에 처리할 지점 수
 
@@ -144,12 +155,16 @@ type Row = {
 };
 const leadH = (issued: string, target: string) => Math.floor((Date.parse(target) - Date.parse(issued)) / 3600e3);
 
-// 기상청 항목 → 시간별 행. TODO 확인: 단기예보 PCP 의 fcstTime 이 「그 시각까지 1시간」인지 「그 시각부터 1시간」인지(SPEC: 첫 자료로 확인).
-//   지금은 Open-Meteo 처럼 「그 시각까지」로 본다.
+// 기상청 항목 → 시간별 행. 단기예보 PCP·POP 의 시간 해석은 daily-agg.js 의 KMA_PCP_HOUR_ENDING 한 곳에서 정한다
+//   (지금 true = Open-Meteo 처럼 「그 시각까지 1시간」. 첫 실측 비교에서 어긋나면 그 값만 false 로).
 function kmaRows(items: any[], model: "vilage" | "ultra", base: { date: string; time: string }, stn: number): Row[] {
   const issued = kstIso(base.date, base.time);
   const H: Record<string, Record<string, string>> = {};
-  for (const it of items) { const k = kstIso(it.fcstDate, it.fcstTime); (H[k] = H[k] || {})[it.category] = it.fcstValue; }
+  for (const it of items) {
+    const pcp = model === "vilage" && (it.category === "PCP" || it.category === "POP");
+    const k = pcp ? kmaPcpLabel(it.fcstDate, it.fcstTime) + ":00+09:00" : kstIso(it.fcstDate, it.fcstTime);
+    (H[k] = H[k] || {})[it.category] = it.fcstValue;
+  }
   const out: Row[] = [];
   for (const [tt, h] of Object.entries(H)) {
     const lead = leadH(issued, tt); if (lead < 0 || lead > MAX_LEAD_H) continue;
@@ -172,7 +187,7 @@ function kmaRows(items: any[], model: "vilage" | "ultra", base: { date: string; 
 // 같은 실행(값이 그대로)을 다시 받으면 저장하지 않는다(collect_state). 그래서 issued_at 은 「처음 본 시각」.
 async function omFetch(lat: number, lon: number, models: string[]) {
   const u = `${OM_BASE}?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&hourly=${OM_VARS.join(",")}` +
-    `&models=${models.join(",")}&forecast_days=3&timezone=Asia%2FSeoul&wind_speed_unit=ms`;
+    `&models=${models.join(",")}&forecast_days=${OM_DAYS}&timezone=Asia%2FSeoul&wind_speed_unit=ms`;
   const r = await fetch(u, { signal: AbortSignal.timeout(20000) });
   const j: any = await r.json().catch(() => null);
   if (!r.ok || !j || j.error) throw new Error("om_" + r.status + (j?.reason ? ":" + String(j.reason).slice(0, 80) : ""));
@@ -197,6 +212,13 @@ function omRows(j: any, model: string, suffix: boolean, issued: string, stn: num
   });
   return out;
 }
+// 같은 응답 → 날 단위 행 (시간 라벨은 Asia/Seoul 현지 시각 = KST)
+function omDaily(j: any, model: string, suffix: boolean, issued: string, stn: number) {
+  const H = j?.hourly; if (!H?.time) return [];
+  const g = (v: string) => (H[suffix ? `${v}_${model}` : v] || []) as (number | null)[];
+  const rows = labelsToDaily({ time: H.time, p: g("precipitation"), pp: g("precipitation_probability"), t: g("temperature_2m") }, Date.parse(issued), { maxLeadD: MAX_LEAD_D });
+  return toDailyRows(rows, { source: "om", model, issued_at: issued, stn });
+}
 // 같은 실행인지: 겹치는 대상 시각 값(강수·기온·확률)이 모두 같으면 같은 실행으로 본다
 type Sig = Record<string, [number | null, number | null, number | null]>;
 const sigOf = (rows: Row[]): Sig => Object.fromEntries(rows.map((r) => [r.target_time.slice(0, 13), [r.p_mm ?? null, r.t ?? null, r.pp ?? null]]));
@@ -210,12 +232,21 @@ function sameRun(prev: Sig | undefined, now: Sig) {
 }
 
 // ───────── MET Norway locationforecast (complete) ─────────
-// next_1_hours 는 time 부터 1시간 → 「그 시각까지」 기준으로 target = time + 1h. 순간값(기온·구름·바람)은 target 시각의 값.
-async function metRows(lat: number, lon: number, stn: number): Promise<Row[]> {
+// next_1_hours 는 time 부터 1시간(daily-agg.js MET_PERIOD_STARTS_AT_TIME) → 「그 시각까지」 기준으로 target = time + 1h. 순간값(기온·구름·바람)은 target 시각의 값.
+// 날 단위: 1시간 자료(약 2.5일) + 6시간 묶음(그 뒤 ~9일)을 daily-agg 로 묶는다.
+async function metFetch(lat: number, lon: number) {
   const u = `${MET_BASE}?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
   const r = await fetch(u, { headers: { "User-Agent": MET_UA, "Accept": "application/json" }, signal: AbortSignal.timeout(15000) });
   if (!r.ok) throw new Error("met_" + r.status);
-  const j: any = await r.json();
+  return await r.json();
+}
+function metDaily(j: any, stn: number) {
+  const issuedRaw: string | undefined = j?.properties?.meta?.updated_at; if (!issuedRaw) return [];
+  const issued = new Date(issuedRaw).toISOString();
+  const rows = labelsToDaily(metToHourly(j?.properties?.timeseries || []), Date.parse(issued), { maxLeadD: MAX_LEAD_D });
+  return toDailyRows(rows, { source: "met", model: "locationforecast", issued_at: issued, stn });
+}
+function metRows(j: any, stn: number): Row[] {
   const issuedRaw: string | undefined = j?.properties?.meta?.updated_at; if (!issuedRaw) throw new Error("met_no_meta");
   const issued = new Date(issuedRaw).toISOString();
   const ts: any[] = j?.properties?.timeseries || [];
@@ -223,7 +254,7 @@ async function metRows(lat: number, lon: number, stn: number): Promise<Row[]> {
   const out: Row[] = [];
   for (const e of ts) {
     const n1 = e?.data?.next_1_hours?.details; if (!n1) continue;
-    const target = new Date(Date.parse(e.time) + 3600e3).toISOString();
+    const target = new Date(Date.parse(e.time) + (MET_PERIOD_STARTS_AT_TIME ? 3600e3 : 0)).toISOString();
     const lead = leadH(issued, target); if (lead < 1 || lead > MAX_LEAD_H) continue;
     const inst = byT.get(Date.parse(target))?.instant?.details || {};
     out.push({ source: "met", model: "locationforecast", issued_at: issued, stn, target_time: target, lead_h: lead,
@@ -234,6 +265,17 @@ async function metRows(lat: number, lon: number, stn: number): Promise<Row[]> {
       extra: inst.fog_area_fraction != null ? { fog: num(inst.fog_area_fraction) } : null });
   }
   return out;
+}
+
+type DRow = ReturnType<typeof toDailyRows>[number];
+async function saveDaily(db: ReturnType<typeof sb>, rows: DRow[]) {
+  let n = 0;
+  for (let i = 0; i < rows.length; i += 500) {
+    const part = rows.slice(i, i + 500);
+    const { error } = await db.from("fc_daily").upsert(part, { onConflict: "source,model,issued_at,stn,target_date", ignoreDuplicates: true });
+    if (error) throw new Error("db_daily_" + error.message.slice(0, 80)); n += part.length;
+  }
+  return n;
 }
 
 async function save(db: ReturnType<typeof sb>, rows: Row[]) {
@@ -261,16 +303,22 @@ async function jobKma(db: ReturnType<typeof sb>, list: typeof STATIONS, force: b
   const now = new Date(), bv = baseVilage(now), bu = baseUltra(now);
   // 단기예보는 3시간마다 발표(02,05,…시 + 10분 후 제공) → KST 시가 3의 배수일 때(발표 1시간 뒤)만 받는다
   const vilageDue = force || kst(now).getUTCHours() % 3 === 0;
-  let rows = 0; const errors: string[] = [];
+  let rows = 0, daily = 0; const errors: string[] = [];
   const done = await inChunks(list, t0, async (s) => {
-    const { nx, ny } = toGrid(s.lat, s.lon); const out: Row[] = [];
+    const { nx, ny } = toGrid(s.lat, s.lon); const out: Row[] = []; let dOut: DRow[] = [];
     try { out.push(...kmaRows(await kmaCall("getUltraSrtFcst", KEY, bu, nx, ny, 100), "ultra", bu, s.stn)); } catch (e) { errors.push(`${s.stn}:ultra:${(e as Error).message}`); }
     if (vilageDue) {
-      try { out.push(...kmaRows(await kmaCall("getVilageFcst", KEY, bv, nx, ny, 1500), "vilage", bv, s.stn)); } catch (e) { errors.push(`${s.stn}:vilage:${(e as Error).message}`); }
+      try {
+        const items = await kmaCall("getVilageFcst", KEY, bv, nx, ny, 1500);
+        out.push(...kmaRows(items, "vilage", bv, s.stn));
+        const issued = kstIso(bv.date, bv.time), kh = kmaVilageToHourly(items, mm);
+        dOut = toDailyRows(labelsToDaily(kh.hourly, Date.parse(issued), { ext: kh.ext, maxLeadD: MAX_LEAD_D }), { source: "kma", model: "vilage", issued_at: issued, stn: s.stn });
+      } catch (e) { errors.push(`${s.stn}:vilage:${(e as Error).message}`); }
     }
     try { rows += await save(db, out); } catch (e) { errors.push(`${s.stn}:${(e as Error).message}`); }
+    if (dOut.length) try { daily += await saveDaily(db, dOut); } catch (e) { errors.push(`${s.stn}:${(e as Error).message}`); }
   });
-  return { base: { vilage: vilageDue ? bv : null, ultra: bu }, stations: done, of: list.length, rows, errors: errors.slice(0, 10) };
+  return { base: { vilage: vilageDue ? bv : null, ultra: bu }, stations: done, of: list.length, rows, daily, errors: errors.slice(0, 10) };
 }
 
 async function jobGlobal(db: ReturnType<typeof sb>, list: typeof STATIONS, t0: number) {
@@ -286,35 +334,71 @@ async function jobGlobal(db: ReturnType<typeof sb>, list: typeof STATIONS, t0: n
     const { data } = await db.from("collect_state").select("k,body").like("k", "om:%").limit(2000);
     for (const r of data || []) state.set(r.k, r.body as Sig);
   } catch { /* 없으면 모두 저장 */ }
-  let rows = 0, skipped = 0; const errors: string[] = []; const empty = new Set<string>(models);
+  let rows = 0, daily = 0, skipped = 0; const errors: string[] = []; const empty = new Set<string>(models);
   const done = await inChunks(list, t0, async (s) => {
-    const out: Row[] = []; const newState: { k: string; body: Sig; at: string }[] = [];
+    const out: Row[] = [], dOut: DRow[] = []; const newState: { k: string; body: Sig; at: string }[] = [];
     // 1) Open-Meteo: 한 번에, 실패하면 모델별로(잘못된 id 하나가 전체를 막지 않도록)
-    const perModel: Record<string, Row[]> = {};
+    const perModel: Record<string, { h: Row[]; d: DRow[] }> = {};
     try {
       const j = await omFetch(s.lat, s.lon, models);
-      for (const m of models) perModel[m] = omRows(j, m, models.length > 1, issued, s.stn);
+      for (const m of models) perModel[m] = { h: omRows(j, m, models.length > 1, issued, s.stn), d: omDaily(j, m, models.length > 1, issued, s.stn) };
     } catch (e) {
       errors.push(`${s.stn}:om:${(e as Error).message}`);
       await Promise.all(models.map(async (m) => {
-        try { perModel[m] = omRows(await omFetch(s.lat, s.lon, [m]), m, false, issued, s.stn); }
+        try { const j = await omFetch(s.lat, s.lon, [m]); perModel[m] = { h: omRows(j, m, false, issued, s.stn), d: omDaily(j, m, false, issued, s.stn) }; }
         catch (e2) { errors.push(`${s.stn}:om:${m}:${(e2 as Error).message}`); }
       }));
     }
     for (const [m, rs] of Object.entries(perModel)) {
-      if (!rs.length) continue; empty.delete(m);
-      const k = `om:${m}:${s.stn}`, sig = sigOf(rs);
-      if (sameRun(state.get(k), sig)) { skipped++; continue; }
-      out.push(...rs); newState.push({ k, body: sig, at: new Date().toISOString() });
+      if (!rs.h.length) continue; empty.delete(m);
+      const k = `om:${m}:${s.stn}`, sig = sigOf(rs.h);
+      if (sameRun(state.get(k), sig)) { skipped++; continue; } // 같은 실행이면 날 단위도 저장 안 함
+      out.push(...rs.h); dOut.push(...rs.d); newState.push({ k, body: sig, at: new Date().toISOString() });
     }
     // 2) MET Norway (issued_at = meta.updated_at, 같은 발표는 on conflict 로 걸러짐)
-    try { out.push(...(await metRows(s.lat, s.lon, s.stn))); } catch (e) { errors.push(`${s.stn}:met:${(e as Error).message}`); }
+    try { const j = await metFetch(s.lat, s.lon); out.push(...metRows(j, s.stn)); dOut.push(...metDaily(j, s.stn)); } catch (e) { errors.push(`${s.stn}:met:${(e as Error).message}`); }
     try {
       rows += await save(db, out);
       if (newState.length) await db.from("collect_state").upsert(newState, { onConflict: "k" });
     } catch (e) { errors.push(`${s.stn}:${(e as Error).message}`); }
+    try { daily += await saveDaily(db, dOut); } catch (e) { errors.push(`${s.stn}:${(e as Error).message}`); }
   });
-  return { issued, models, emptyModels: [...empty], stations: done, of: list.length, rows, skippedSameRun: skipped, errors: errors.slice(0, 15) };
+  return { issued, models, emptyModels: [...empty], stations: done, of: list.length, rows, daily, skippedSameRun: skipped, errors: errors.slice(0, 15) };
+}
+
+// ───────── 기상청 중기예보 (job=mid) ─────────
+// 지점마다 가장 가까운 기온 도시와 그 육상 구역을 쓴다. 같은 구역·도시는 한 번만 부른다(구역 10 + 도시 약 30 요청).
+// 최신 발표가 아직 없으면(03) 그 전 발표로. 같은 발표는 on conflict 로 걸러짐 → 하루 여러 번 불러도 안전.
+async function jobMid(db: ReturnType<typeof sb>, list: typeof STATIONS, tmFcArg: string | null, t0: number) {
+  const KEY = Deno.env.get("KMA_KEY"); if (!KEY) throw new Error("not_configured");
+  const near = new Map(list.map((s) => [s.stn, nearestMid(s.lat, s.lon)]));
+  const lands = [...new Set([...near.values()].filter(Boolean).map((n) => n!.land.regId))];
+  const tas = [...new Set([...near.values()].filter(Boolean).map((n) => n!.ta.code))];
+  const get = async (op: string, reg: string, tmFc: string) => {
+    const r = await fetch(midUrl(op, KEY, reg, tmFc), { signal: AbortSignal.timeout(10000) });
+    return midItem(await r.text());
+  };
+  const errors: string[] = [];
+  let tmFc = tmFcArg && /^\d{8}(06|18)00$/.test(tmFcArg) ? tmFcArg : latestTmFc(new Date(), 30);
+  const L = new Map<string, any>(), T = new Map<string, any>();
+  for (let attempt = 0; attempt < 2; attempt++) {
+    L.clear(); T.clear();
+    await inChunks([...lands.map((r) => ["getMidLandFcst", r]), ...tas.map((r) => ["getMidTa", r])], t0, async ([op, reg]) => {
+      const x = await get(op, reg, tmFc);
+      if (x.error) errors.push(`${op}:${reg}:${x.error}`); else (op === "getMidLandFcst" ? L : T).set(reg, x.item);
+    });
+    if (L.size || T.size || tmFcArg || errors.some((e) => e.endsWith("not_registered"))) break;
+    tmFc = prevTmFc(tmFc); errors.length = 0; // 최신 발표가 아직 → 그 전 발표
+  }
+  if (errors.some((e) => e.endsWith("kma_mid_not_registered"))) return { tmFc, stations: 0, of: list.length, daily: 0, error: "kma_mid_not_registered", errors: errors.slice(0, 5) };
+  const out: DRow[] = [];
+  for (const s of list) {
+    const n = near.get(s.stn); if (!n) continue;
+    const li = L.get(n.land.regId), ti = T.get(n.ta.code); if (!li && !ti) continue;
+    out.push(...(midDailyRows(parseMid(li, ti, tmFc), tmFc, s.stn) as DRow[]));
+  }
+  const daily = out.length ? await saveDaily(db, out) : 0;
+  return { tmFc, lands: L.size, cities: T.size, stations: new Set(out.map((r) => r.stn)).size, of: list.length, daily, errors: errors.slice(0, 10) };
 }
 
 Deno.serve(async (req) => {
@@ -327,6 +411,7 @@ Deno.serve(async (req) => {
   const t0 = Date.now(), db = sb();
   try {
     if (job === "kma") return json({ ok: true, job, ...(await jobKma(db, list, url.searchParams.get("force") === "1", t0)), ms: Date.now() - t0 }, 200, h);
+    if (job === "mid") return json({ ok: true, job, ...(await jobMid(db, list, url.searchParams.get("tmFc"), t0)), ms: Date.now() - t0 }, 200, h);
     if (job === "global") return json({ ok: true, job, ...(await jobGlobal(db, list, t0)), ms: Date.now() - t0 }, 200, h);
     return json({ ok: false, error: "unknown_job" }, 400, h);
   } catch (e) {

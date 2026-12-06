@@ -4,7 +4,7 @@ import { safeStorage } from "./state.js";
 import { W, omUrl, localNow } from "./core.js";
 import { viaOm } from "./om-proxy.js";
 import { nowIndex } from "./format.js";
-import { resolveTiers, neededSources, tiersSig, kmaSeries, MODELS, DEFAULT_FSRC } from "./sources.js";
+import { resolveTiers, neededSources, tiersSig, kmaSeries, midBaseLabel, MODELS, DEFAULT_FSRC } from "./sources.js";
 
 const LS = safeStorage(typeof localStorage !== "undefined" ? localStorage : null);
 const mem = new Map();
@@ -86,6 +86,15 @@ export async function verifyAdmin(token) {
   if (json && (json.ok === true || json.admin === true)) return { mark: await sha256(token), at: Date.now() };
   return null;
 }
+/** 리드별 정확도(accuracy_tier, sql/08): 배열 | [] (비어 있음) | null (표 없음/실패) */
+export async function getAccuracy() {
+  const c = cacheGet("accuracy", 60);
+  if (c?.fresh) return c.v;
+  const { status, json } = await sbJson("/rest/v1/accuracy_tier?select=*");
+  if (Array.isArray(json)) { cachePut("accuracy", json); return json; }
+  if (status === 404) return [];
+  return c ? c.v : null;
+}
 /** 적중률 가중치: 배열 | [] (비어 있음) | null (표 없음/실패) */
 export async function getWeights() {
   const c = cacheGet("weights", 60);
@@ -109,7 +118,8 @@ export function setSourcePref(f) { fsrcPref = f || DEFAULT_FSRC; }
 export const sourcePref = () => fsrcPref;
 /** 도시별로 실제 적용될 구간 목록 (pro_gate·한국 여부 반영). base: 'om' | 'met' */
 export function tiersFor(city, base = "om") {
-  return resolveTiers(fsrcPref, { kr: isKR(city) && flag("kma"), gate: flag("pro_gate"), base });
+  const kr = isKR(city) && flag("kma");
+  return resolveTiers(fsrcPref, { kr, gate: flag("pro_gate"), base, midOn: kr && flag("kma_mid") });
 }
 const wxKey = (city) => "wx:" + ck(city) + ":" + tiersSig(tiersFor(city));
 
@@ -142,7 +152,7 @@ function applyStitch(wx, st, base, tz) {
 }
 
 /**
- * 도시 예보: {wx, src:'om'|'met', kmaBase:'HH:MM'|null, kmaUltraBase, sig, tz, at, stale}
+ * 도시 예보: {wx, src:'om'|'met', kmaBase:'HH:MM'|null, kmaUltraBase, kmaMidBase:'MM-DD HH:MM'|null, sig, tz, at, stale}
  * wx.hourly.src[] / wx.daily.src[] = 시간·날별 출처 키 (SPEC 12). 15분 캐시, 실패 시 오래된 캐시라도 사용(stale=true)
  */
 export function getWeather(city, { force = false } = {}) {
@@ -162,21 +172,24 @@ export function getWeather(city, { force = false } = {}) {
       if (!validWx(wx)) throw new Error("shape");
       const src = wx.src === "met" ? "met" : "om";
       const tiers = tiersFor(city, src);
-      let kmaBase = null, kmaUltraBase = null;
+      let kmaBase = null, kmaUltraBase = null, kmaMidBase = null;
       const [k, models] = await Promise.all([kmaP, modelP]);
       const hhmm = (t) => (t ? `${t.slice(0, 2)}:${t.slice(2, 4)}` : null);
       if (typeof wc.stitchBySource === "function") {
-        const series = { [src]: wx, ...kmaSeries(k) };
+        const ks = kmaSeries(k);
+        if (!tiers.some((t) => t.sources.includes("kma_mid"))) delete ks.kma_mid; // 중기를 고르지 않았으면(스위치 꺼짐 포함) 쓰지 않음
+        const series = { [src]: wx, ...ks };
         for (const [m, j] of models) if (j) series[m] = j;
         const st = wc.stitchBySource(series, tiers, localNow(city.tz), { fill: src, axis: src });
         wx = applyStitch(wx, st, src, city.tz);
         if (st.sources.some((x) => x.startsWith("kma"))) { kmaBase = hhmm(k?.base?.vilage?.time) || "—"; kmaUltraBase = hhmm(k?.base?.ultra?.time); }
+        if (st.sources.includes("kma_mid")) kmaMidBase = midBaseLabel(k?.mid);
       } else if (k && typeof wc.kmaOverlay === "function") {
         // 1.1.0 core: 예전 방식(기상청 덮어쓰기)
         const n = wc.kmaOverlay(wx, k);
         if (n > 0) kmaBase = hhmm(k.base?.vilage?.time) || "—";
       }
-      const v = { wx, src, kmaBase, kmaUltraBase, sig: tiersSig(tiers), tz: city.tz };
+      const v = { wx, src, kmaBase, kmaUltraBase, kmaMidBase, sig: tiersSig(tiers), tz: city.tz };
       cachePut(key, v);
       return { ...v, at: Date.now(), stale: false };
     } catch (e) {

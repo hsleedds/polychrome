@@ -1,6 +1,6 @@
 /* SPEC 12 — 사용자 선택 예보 출처 (순수 모듈: 화면·네트워크 없음)
  * 구간: now(지금~6시간) · short(6시간~3일 = 글피까지) · mid(4~10일).
- * 출처 키: kma_ultra · kma_vilage · kma_mid(준비 중) · om(Open-Meteo 자동 = best match, 대체 시 met) · 모델 키.
+ * 출처 키: kma_ultra · kma_vilage · kma_mid(기상청 중기: 스위치 kma_mid + kma 응답에 mid 가 있을 때) · om(Open-Meteo 자동 = best match, 대체 시 met) · 모델 키.
  * Open-Meteo 모델 id는 server/functions/collect(2026-11 문서 기준) 값을 먼저, core compareModels 값을 대체로 쓴다. */
 
 export const TIERS = Object.freeze([
@@ -21,8 +21,10 @@ export const MODELS = Object.freeze({
 });
 export const MODEL_KEYS = Object.freeze(Object.keys(MODELS));
 export const KMA_KEYS = Object.freeze(["kma_ultra", "kma_vilage", "kma_mid"]);
-/** 아직 쓸 수 없는 출처 (기상청 중기예보: 활용신청·서버 함수 필요) */
+/** 스위치가 꺼져 있을 때 쓸 수 없는 출처 (기상청 중기예보: 활용신청·kma 함수 배포 뒤 스위치 kma_mid 켬) */
 export const NOT_READY = Object.freeze(["kma_mid"]);
+/** 지금 쓸 수 없는 출처 목록 (midOn = 스위치 kma_mid) */
+export const notReady = (midOn) => (midOn ? [] : NOT_READY);
 export const isKmaKey = (k) => KMA_KEYS.includes(k);
 
 /** 구간별 선택지 (설정 화면 순서) */
@@ -43,7 +45,7 @@ export const DEFAULT_FSRC = Object.freeze({
   tiers: Object.freeze({ now: "kma_ultra", short: "kma_vilage", mid: "om" }),
 });
 
-/** 저장된 값 검증 */
+/** 저장된 값 검증 — kma_mid 는 스위치가 꺼져 있어도 저장은 유지(쓸 때 resolveTiers 가 om 으로 바꿈) */
 export function sanitizeFsrc(raw) {
   const d = DEFAULT_FSRC;
   const o = { preset: d.preset, model: d.model, tiers: { ...d.tiers } };
@@ -51,7 +53,7 @@ export function sanitizeFsrc(raw) {
   if (PRESETS.includes(raw.preset)) o.preset = raw.preset;
   if (ONE_MODEL_OPTIONS.includes(raw.model)) o.model = raw.model;
   const t = raw.tiers && typeof raw.tiers === "object" ? raw.tiers : {};
-  for (const id of ["now", "short", "mid"]) if (TIER_OPTIONS[id].includes(t[id]) && !NOT_READY.includes(t[id])) o.tiers[id] = t[id];
+  for (const id of ["now", "short", "mid"]) if (TIER_OPTIONS[id].includes(t[id])) o.tiers[id] = t[id];
   return o;
 }
 
@@ -66,6 +68,7 @@ export const isLocked = (preset, gate) => !!gate && PRO_PRESETS.includes(preset)
 function chain(k, base) {
   if (k === "kma_ultra") return ["kma_ultra", "kma_vilage", base];
   if (k === "kma_vilage") return ["kma_vilage", "kma_ultra", base];
+  if (k === "kma_mid") return ["kma_mid", base];
   if (k === "om" || k === "met") return [base];
   return [k, base];
 }
@@ -73,18 +76,20 @@ function chain(k, base) {
 /**
  * 설정 → stitchBySource 구간 목록.
  * kr: 한국 도시이고 기상청 자료를 쓸 수 있을 때. 해외 도시의 기상청 선택은 현지 기관 우선(Open-Meteo 자동)으로 바뀐다.
+ * midOn: 스위치 kma_mid — 켜져 있으면 「기상청 우선」의 4~10일 = 기상청 중기(값이 없는 날은 자동으로 base).
  * 반환: [{id, toH?, toDay?, choice, sources:[…]}] (choice = 그 구간에 실제로 적용된 첫 출처)
  */
-export function resolveTiers(fsrc, { kr = false, gate = false, base = "om" } = {}) {
+export function resolveTiers(fsrc, { kr = false, gate = false, base = "om", midOn = false } = {}) {
   const f = sanitizeFsrc(fsrc);
   const preset = effectivePreset(f, gate);
   let pick;
   if (preset === "one-model") pick = { now: f.model, short: f.model, mid: f.model };
   else if (preset === "custom") pick = { ...f.tiers };
-  else pick = kr ? { now: "kma_ultra", short: "kma_vilage", mid: "om" } : { now: "om", short: "om", mid: "om" };
+  else pick = kr ? { now: "kma_ultra", short: "kma_vilage", mid: midOn ? "kma_mid" : "om" } : { now: "om", short: "om", mid: "om" };
+  const nr = notReady(midOn);
   return TIERS.map((t) => {
     let c = pick[t.id];
-    if (NOT_READY.includes(c)) c = "om";
+    if (nr.includes(c)) c = "om";
     if (isKmaKey(c) && !kr) c = "om";
     if (c === "om") c = base;
     return { ...t, choice: c, sources: chain(c, base) };
@@ -134,8 +139,34 @@ export function kmaSeries(k) {
   const out = {};
   if (has("ultra")) out.kma_ultra = { hourly: pick("ultra"), daily };
   if (has("vilage")) out.kma_vilage = { hourly: pick("vilage"), daily };
+  const m = midSeries(k.mid);
+  if (m) out.kma_mid = m;
   return out;
 }
+
+/**
+ * kma 응답의 mid(기상청 중기, 서버가 이미 하늘 문구 → WMO 코드로 바꿔 줌) → 날별 시리즈 (시간별은 없음 → 그 날 시간별은 base 모델).
+ * 강수확률 = 오전·오후 중 큰 값, 날씨 코드 = 오전·오후 중 큰 값(kmaSeries 와 같은 기준), 최고·최저 그대로.
+ * 강수량·풍속은 중기예보에 없으므로 null (다른 출처로 채우지 않음). 최고·최저가 둘 다 없는 날은 stitch 가 다음 후보로 넘김.
+ */
+export function midSeries(mid) {
+  const rows = Array.isArray(mid?.rows) ? mid.rows : [];
+  const D = { time: [], temperature_2m_max: [], temperature_2m_min: [], precipitation_sum: [], precipitation_probability_max: [], weather_code: [], wind_speed_10m_max: [] };
+  const mx = (a, b) => (a == null && b == null ? null : Math.max(a ?? -Infinity, b ?? -Infinity));
+  for (const r of rows) {
+    if (!r || !/^\d{4}-\d{2}-\d{2}$/.test(r.date)) continue;
+    D.time.push(r.date);
+    D.temperature_2m_max.push(r.tmax ?? null);
+    D.temperature_2m_min.push(r.tmin ?? null);
+    D.precipitation_sum.push(null);
+    D.precipitation_probability_max.push(mx(r.am?.pop, r.pm?.pop));
+    D.weather_code.push(mx(r.am?.code, r.pm?.code));
+    D.wind_speed_10m_max.push(null);
+  }
+  return D.time.length ? { hourly: { time: [] }, daily: D } : null;
+}
+/** 기상청 중기 발표 표시 "MM-DD HH:MM" */
+export const midBaseLabel = (mid) => (mid && typeof mid.issued === "string" ? mid.issued.slice(5, 10) + " " + mid.issued.slice(11, 16) : null);
 
 /** 시간별 범위 [from, to)의 출처를 바뀌는 순서대로 (같은 출처 연속은 하나로) */
 export function srcRuns(srcArr, from, to) {

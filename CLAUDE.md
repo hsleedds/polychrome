@@ -1,7 +1,7 @@
 # RainCatch 핸드오프 (저장소 hsleedds/polychrome)
 
 > 작업 시작 전에 이 파일을 먼저 읽고, 작업이 끝나거나 중요한 결정을 내리면 갱신한다. 1~2쪽 이내.
-> 마지막 갱신: 2026-12-07 (RainCatch 창 · 장소 검색 OSM 색인)
+> 마지막 갱신: 2026-12-07 (RainCatch 창 · 장소 검색 OSM 색인 · 중기예보·리드별 정확도)
 
 ## 현재 상태
 - 사진가 중심 세계 날씨 웹앱. 앱 이름 **RainCatch**(내부 이름 Polychrome). 빌드 없는 순수 ES 모듈 + `core/*.js`(UMD).
@@ -10,18 +10,20 @@
 - **시작 화면**(12-06): 로고·이름을 화면 위쪽 3분의 1 가운데에, 3.5초 + 0.35초 사라짐(HS 12-06), 탭하면 건너뜀, 최대 6초. 로고 = HS가 확정한 「물방울 속 무지개·빛」 이미지(디자인 아티팩트 「Polychrome 아이콘 시안」의 원본 1024px, 수정 없이 사용) → `app/icons/logo-512.jpg`(시작 화면), `apple-touch-icon.png`·`icon-192.png`·`favicon-64.png`. `favicon.svg`는 옛 임시 아이콘(안 씀).
 - 서버(Supabase **polychrome**, 서울): `golfwx` 가동(12-05, Roundcast·ShotLab용 골프장 날씨) · `om` 가동(12-07 HS 「배포해」, Open-Meteo 공용 캐시 — 같은 5 km 칸 두 번째 요청 HIT 확인, 지금은 무료 API라 상용 키 전까지 깃발 `om_proxy` 끔, 시험은 주소에 `?om=1`). 12-07 발견·수정: service_role에 서버 전용 표 권한이 없어 golfwx 캐시·호출 제한이 그동안 동작 안 했음 → `sql/07` 권한 추가. 안드로이드 앱 주소(`https://appassets.androidplatform.net`)는 om만 허용 — 다른 함수 배포 때 ORIGINS에 추가. 그 밖의 함수(air·collect·observe·score·aurora·admin·quakes·places)는 아직 배포 전.
 
+- **정확도 수집·채점(12-07, 코드만·배포 전)**: 기상청 중기예보(`kma` 응답 `mid`, `collect?job=mid`) · Open-Meteo/MET 10일 수집(시간별은 72시간까지 `fc_snapshot`, 0~10일은 날 단위 `fc_daily`) · `sql/08`(1시간·1일 단위 채점, 날 칸 오전·오후·하루, 최고·최저 오차, 5묶음 가중치, 화면용 `accuracy_tier`) · 관리자 적중률 화면 5묶음 카드 · 앱 스위치 `kma_mid`(기본 off) 켜면 「기상청 우선」 4~10일 = 기상청 중기. 순수 로직 원본 `server/functions/_shared/`(kma-mid.js·daily-agg.js) → 함수 폴더 복사본.
+
 ## 확정 결정과 이유
 - **출사 이용권(HS 12-06)**: 처음 쓰는 날부터 7일 무료(로그인 없이, 기기 기준) → 회원 가입하면 가입 시점부터 다시 7일(계정당 1번) → 비회원은 기능마다 광고 1번 = 그 기능 24시간(본 시점부터), 회원은 광고 1번 = 모든 출사 기능 24시간(다른 기기도). 화산·지진은 항상 무료. 관리자는 항상 열림. `app/access.js`(판정) · `app/ui/adgate.js`(잠금 화면·광고) · 깃발 `ad_gate`. 광고는 지금 시험용 5초 화면 → 출시 때 AdMob/Ad Manager 보상형. 회원 가입·계정 동기화는 아직(Supabase 인증 = HS 확인 필요). 가입 방식(HS 12-06 11:50 확정): **이메일 가입(확인 메일) + 구글 + 애플**, 카카오는 넣지 않음. 중복 혜택 막기 = ② 기기당 1번(앱: 애플 DeviceCheck·Play Integrity / 웹은 브라우저 기록 기준이라 약함) + ④ 일회용 메일 도메인 차단·Gmail 변형(+, 점) 묶기. 가입 혜택 7일은 계정당 1번이면서 기기당 1번. 앱 안 탈퇴 필수(애플 연결 해제 포함). 휴대폰 본인인증은 악용이 보이면 그때.
 - **건당 비용 제한(HS 12-06)**: ① Open-Meteo는 서버 공용 캐시(Edge Function `om`, 5 km 칸·30분, 대기질 60분, 지명 하루)로 — 깃발 `om_proxy`(함수 배포·OPEN_METEO_KEY 뒤 켬), 상용 키는 서버에만. ② 장소 검색 상한은 Open-Meteo 지명 검색만 기기당 하루 100회(`SEARCH_DAILY_MAX`, 관리자 무제한) — 정적 OSM 색인·우리 자료는 건당 비용이 없어 상한 없음(12-07).
 - 사용자에게 **우리 예측은 당분간 안 보여 줌**. 예보 출처는 사용자가 리드타임 단계별로 고름 → 기상예보업 등록 불필요(HS 12-05).
-- 정확도 묶음: 10일 전(10·9·8일) · 7일 전(7~4일) · 3일 전(3·2일) · 1일 전 — 계산은 1일 단위로 다 하고 화면만 묶음. 마지막 하루는 6시간 전 칸 추가 제안(HS 답 대기).
+- **정확도 묶음(HS 12-07 「더 합리적인 걸로」)**: 계산·저장은 1일(6시간까지는 1시간) 단위, 화면·가중치는 **예보 출처가 바뀌는 지점에 맞춘 5묶음** — 몇 시간 전(0~6h, 초단기) · 전날(6h 넘고 다음 날까지, 「전날 저녁」 조각 따로) · 2~3일 전(단기 끝) · 4~7일 전(중기 오전·오후) · 8~10일 전(중기 하루). 묶음 안 비교가 공정하도록. 리드 일수 = 대상 날짜 − 발표 날짜(KST).
 - 기관 값은 **출처와 함께 그대로**(판정 없음, SPEC §11 A). 대화창·뜨는 창 배경 = 앱 바탕색 30%, 화면 속 칸(카드·메뉴·타일·메인 카드) 배경 = 칸 색 30%(`--panel`), 국기 진하기 70%(`--flag-alpha`) — HS 12-06.
 - **카카오·MapTiler 안 씀(HS 12-07)**: 카카오 무료 한도는 계정당 앱 하나뿐이라 RainCatch는 유료 → 무료 방식으로. **장소 검색** 순서 = ① 우리 자료(시·군·구 목록 + `data/landmarks.json`) ② 한국 OSM 색인(`app/places-index.js`) ③ Open-Meteo 지명(한국에서 같은 이름이 없을 때, `viaOm`). OSM 색인 = Actions `places-index`가 매달 Geofabrik 한국 자료를 이름 첫 글자별 조각으로 잘라 `places-data` 가지에 올림 → jsDelivr로 필요한 조각 하나만 받음(0원). 색인이 없거나 못 받으면 조용히 ①·③만. ODbL 표시 「지도 © OpenStreetMap 기여자」(검색 결과 + 설정 출처). OSM 자료는 우리 DB(landmarks 등)와 섞지 않음. Nominatim은 깃발 `nominatim_dev`(기본 꺼짐)일 때만. 서버 함수 `places`(카카오)는 쓰지 않음.
 - **지도 바탕(계획만, 12-07)**: 한국 = 브이월드 배경지도, 해외 = OSM 기반 자체 지도 조각(Protomaps). 지금 타일은 개발용 OSM. 구글 지도 계산 안 씀 — 자체 지형(Terrarium)·랜드마크 엔진.
 
 ## 실행·시험·배포
 - **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). main에 웹앱·android가 바뀌면 GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름 「RainCatch 시험판」, id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
-- 시험: `node test/run.mjs`(전부 통과해야 커밋) · 장소 색인 스크립트 `python3 tools/places/test_build.py`. 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`.
+- 시험: `node test/run.mjs`(전부 통과해야 커밋) · 장소 색인 스크립트 `python3 tools/places/test_build.py`. 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`. 공용 파일: `node tools/sync-shared.mjs`(테스트가 복사본 일치 확인).
 - 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
 - 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.
 - Supabase: 표·함수 **추가**는 apply_migration으로 바로, 삭제·변경·Edge Function 배포는 HS 확인 먼저. 비밀 키는 대시보드 Secrets에만.
@@ -31,11 +33,14 @@
 2. 대화창 흐림(14px) 결정 · Open-Meteo 상용 구독(출시 전 필수).
 3. 키 받으면: VWorld(배경지도·공역) · GIS건물통합정보 · API허브(과거 예보로 정확도 학습). 지도 바탕 만들기(브이월드 + Protomaps).
 4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin · quakes · places.
-5. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
+5. **정확도 켜기(HS 필요)**: ① 공공데이터포털 「기상청_중기예보 조회서비스」 활용신청(KMA_KEY와 같은 키) ② ADMIN_TOKEN Secret + `private_config.cron_token` ③ HS 승인 뒤: `sql/03`·`04`·`08` 적용(08은 BEGIN…ROLLBACK 시험 먼저) → 함수 배포 `kma`(index.ts+kma-mid.js) · `collect`(index.ts+kma-mid.js+daily-agg.js) · `observe` · `score` → cron(sql/03 + 08의 `polychrome-collect-mid` 06:40·18:40 KST, `polychrome-fc-daily-clean`) → 중기 응답 확인 뒤 앱 스위치 `kma_mid` 켜기.
+6. 확인할 것: 기온 도시 코드 「확인 필요」 20곳(`TA_CITIES_UNVERIFIED`, 확인되면 기본 목록으로) · 단기 PCP 시간 해석(`KMA_PCP_HOUR_ENDING`, 첫 실측 비교).
+7. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
 
 ## 주의할 점
 - `app/i18n/*.json` 새 키는 **ko·en에 먼저**, 다른 4개 언어도 같은 키로(검사기 통과).
 - OSM 타일은 개발용 정책 — 출시 전 브이월드/Protomaps로. 색인 조각 규칙을 바꾸면 `tools/places/build_index.py`·`app/places-index.js`·`test/fixtures/places-keys.json` 셋을 같이.
+- `server/functions/kma|collect/kma-mid.js`·`daily-agg.js`는 복사본 — `_shared/` 원본만 고치고 `node tools/sync-shared.mjs`.
 - 드론 규정·허가 안내(`data/drone/*.json`)는 확인 날짜를 꼭 갱신.
 - 비밀 키·개인 위치를 저장소·허브에 적지 않는다.
 

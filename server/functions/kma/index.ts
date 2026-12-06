@@ -2,9 +2,16 @@
 // 배포: Edge Functions → Deploy a new function → Via Editor → 이름 "kma" → 이 파일 붙여넣기
 // 설정: 이 함수의 "Verify JWT" 는 OFF (앱이 로그인 없이 호출)
 // 비밀값: KMA_KEY (공공데이터포털 '기상청_단기예보 조회서비스' 일반 인증키 Decoding)
+//         같은 키로 '기상청_중기예보 조회서비스' 활용신청이 승인되어야 mid 가 채워진다(그 전에는 mid:null, midError).
+// 배포 파일(2개): index.ts + kma-mid.js  ← kma-mid.js 는 server/functions/_shared/kma-mid.js 의 복사본(node tools/sync-shared.mjs)
+// 응답: {ok, nx, ny, base, hourly, now, source, mid, midError?}
+//   mid = {tmFc, issued:'YYYY-MM-DDTHH:MM'(KST), regId, region, taCode, city, rows:[{date, lead, single, am:{pop,wf,code}, pm:{…}, tmin, tmax}]} | null
+//   중기 실패는 단기 응답을 절대 막지 않는다.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { nearestMid, latestTmFc, prevTmFc, midUrl, midItem, parseMid } from "./kma-mid.js";
 
-const ORIGINS = ["https://hsleedds.github.io"]; // 도메인이 생기면 여기에 추가
+// 마지막 둘: 미리보기(raw.githack) · 안드로이드 앱(WebView)
+const ORIGINS = ["https://hsleedds.github.io", "https://raw.githack.com", "https://appassets.androidplatform.net"]; // 도메인이 생기면 여기에 추가
 const BASE = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0/";
 const TTL_MIN = 20;
 
@@ -98,6 +105,48 @@ export function build(vil: any[], ult: any[], ncs: any[]) {
   return { hourly: out, now };
 }
 
+/* ───────── 기상청 중기예보 (육상 + 기온) ─────────
+ * 캐시: kma_cache 'mid:<육상>:<기온>:<tmFc>' (발표가 바뀌면 키가 바뀜). 활용신청 전(not_registered)이면 'mid:err' 에 60분 기억(반복 호출 방지).
+ * 최신 발표(06·18시 + 30분)가 아직 없으면(03 자료 없음) 그 전 발표로 한 번 더. */
+const MID_ERR_MIN = 60;
+async function midFetch(KEY: string, op: string, regId: string, tmFc: string) {
+  const r = await fetch(midUrl(op, KEY, regId, tmFc), { signal: AbortSignal.timeout(6000) });
+  return midItem(await r.text());
+}
+async function getMid(db: any, KEY: string, lat: number, lon: number): Promise<{ mid: any; midError?: string }> {
+  const near = nearestMid(lat, lon);
+  if (!near) return { mid: null, midError: "kma_mid_out_of_area" };
+  try {
+    const { data: e } = await db.from("kma_cache").select("body,fetched_at").eq("k", "mid:err").maybeSingle();
+    if (e && Date.now() - new Date(e.fetched_at).getTime() < MID_ERR_MIN * 60e3) return { mid: null, midError: e.body?.error || "kma_mid_err" };
+  } catch { /* 무시 */ }
+  const tries = [latestTmFc(new Date())]; tries.push(prevTmFc(tries[0]));
+  let lastErr = "kma_mid_err";
+  for (const tmFc of tries) {
+    const ck = `mid:${near.land.regId}:${near.ta.code}:${tmFc}`;
+    try {
+      const { data: c } = await db.from("kma_cache").select("body").eq("k", ck).maybeSingle();
+      if (c?.body) return { mid: c.body };
+    } catch { /* 무시 */ }
+    try {
+      const [L, T] = await Promise.all([midFetch(KEY, "getMidLandFcst", near.land.regId, tmFc), midFetch(KEY, "getMidTa", near.ta.code, tmFc)]);
+      if (L.error === "kma_mid_not_registered" || T.error === "kma_mid_not_registered") { lastErr = "kma_mid_not_registered"; break; }
+      const noData = L.error === "kma_mid_no_data" || T.error === "kma_mid_no_data";
+      if (noData && tmFc === tries[0]) { lastErr = "kma_mid_no_data"; continue; } // 최신 발표가 아직 → 그 전 발표
+      if (L.error && T.error) { lastErr = L.error; break; }
+      const rows = parseMid(L.item, T.item, tmFc);
+      if (!rows.length) { lastErr = "kma_mid_no_data"; continue; }
+      const mid = { tmFc, issued: `${tmFc.slice(0, 4)}-${tmFc.slice(4, 6)}-${tmFc.slice(6, 8)}T${tmFc.slice(8, 10)}:${tmFc.slice(10, 12)}`,
+        regId: near.land.regId, region: near.land.name, taCode: near.ta.code, city: near.ta.name, rows,
+        partial: L.error || T.error || undefined };
+      if (!mid.partial) { try { await db.from("kma_cache").upsert({ k: ck, body: mid, fetched_at: new Date().toISOString() }); } catch { /* 무시 */ } }
+      return { mid };
+    } catch (e) { lastErr = "kma_mid_" + (((e as Error).name === "TimeoutError") ? "timeout" : "fetch"); break; }
+  }
+  if (lastErr === "kma_mid_not_registered") try { await db.from("kma_cache").upsert({ k: "mid:err", body: { error: lastErr }, fetched_at: new Date().toISOString() }); } catch { /* 무시 */ }
+  return { mid: null, midError: lastErr };
+}
+
 /* 보안(M3): 호출 횟수 제한 — IP별 1시간 + 전체 하루 상한. SQL 12의 hit_rate 사용. 표가 없으면 제한 없이 통과 */
 async function rateOk(req: Request, name: string, perIpHour: number, perDay: number): Promise<boolean> {
   try {
@@ -124,10 +173,14 @@ Deno.serve(async (req) => {
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   try {
     const { data: c } = await db.from("kma_cache").select("body,fetched_at").eq("k", ck).maybeSingle();
-    if (c && Date.now() - new Date(c.fetched_at).getTime() < TTL_MIN * 60e3) return json({ ok: true, cached: true, ...c.body }, 200, h);
+    if (c && Date.now() - new Date(c.fetched_at).getTime() < TTL_MIN * 60e3) {
+      const m = await getMid(db, KEY, lat, lon).catch(() => ({ mid: null, midError: "kma_mid_err" }));
+      return json({ ok: true, cached: true, ...c.body, ...m }, 200, h);
+    }
   } catch { /* 캐시 실패는 무시 */ }
   try {
     const now = new Date(), bv = baseVilage(now), bu = baseUltra(now), bn = baseNcst(now);
+    const midP = getMid(db, KEY, lat, lon).catch(() => ({ mid: null, midError: "kma_mid_err" }));
     const [vil, ult, ncs] = await Promise.all([
       call("getVilageFcst", KEY, bv, nx, ny, 1500),
       call("getUltraSrtFcst", KEY, bu, nx, ny, 100).catch(() => []),
@@ -135,7 +188,7 @@ Deno.serve(async (req) => {
     ]);
     const body = { nx, ny, base: { vilage: bv, ultra: bu }, ...build(vil, ult, ncs), source: "기상청 동네예보" };
     try { await db.from("kma_cache").upsert({ k: ck, body, fetched_at: new Date().toISOString() }); } catch { /* ignore */ }
-    return json({ ok: true, ...body }, 200, h);
+    return json({ ok: true, ...body, ...(await midP) }, 200, h);
   } catch (e) {
     return json({ ok: false, error: String((e as Error).message || e) }, 502, h);
   }

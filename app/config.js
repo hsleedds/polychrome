@@ -39,6 +39,9 @@ export const DEFAULT_FLAGS = Object.freeze({
   // HS 12-06 결정 ① — Open-Meteo를 서버 캐시(Edge Function om)로: 같은 5 km 칸은 30분에 한 번만 부름.
   // om 함수 배포·OPEN_METEO_KEY 넣은 뒤 true. 꺼져 있으면 브라우저가 Open-Meteo를 바로 부름(개발용 무료 API).
   om_proxy: false,
+  // SPEC 12 — 기상청 중기예보(4~10일)를 「기상청 우선」·직접 설정에서 쓰기. 공공데이터포털 「기상청_중기예보 조회서비스」
+  // 활용신청 승인 + kma 함수(mid 포함) 배포 뒤 true. 꺼져 있으면 「준비 중」, 4~10일은 Open-Meteo 자동.
+  kma_mid: false,
 });
 
 export const MAX_CITIES = 5;

@@ -129,8 +129,9 @@ test("출처 설정: 한국은 기상청 우선(초단기→단기→Open-Meteo)
   assert.deepEqual(one.map((t) => t.choice), ["jma", "jma", "jma"]);
   assert.deepEqual(S.neededSources(one), { kma: false, models: ["jma"] });
   assert.deepEqual(S.neededSources(kr), { kma: true, models: [] });
-  // 기상청 중기는 준비 중 → 저장 안 됨
-  assert.equal(S.sanitizeFsrc({ preset: "custom", tiers: { mid: "kma_mid" } }).tiers.mid, "om");
+  // 기상청 중기: 저장은 유지, 스위치(kma_mid)가 꺼져 있으면 쓸 때 om 으로
+  assert.equal(S.sanitizeFsrc({ preset: "custom", tiers: { mid: "kma_mid" } }).tiers.mid, "kma_mid");
+  assert.equal(S.resolveTiers({ preset: "custom", tiers: { mid: "kma_mid" } }, { kr: true })[2].choice, "om");
   assert.equal(S.sanitizeFsrc({ preset: "nope", model: "zzz" }).preset, "kma-first");
   // 모델 id는 collect 함수(2026-11 확인) 값 먼저, compareModels 값 대체
   assert.deepEqual(S.MODELS.gfs, ["ncep_gfs_seamless", "gfs_seamless"]);
@@ -221,7 +222,7 @@ globalThis.__pcNetMock = async (u) => {
     const temp = { ecmwf_ifs025: 20, ncep_gfs_seamless: 30, jma_seamless: 40 }[m];
     return temp != null ? ok(omMock(tz, temp)) : { ok: false, status: 400, json: async () => ({}) };
   }
-  if (url.pathname.endsWith("/functions/v1/kma")) return ok(kmaMock("Asia/Seoul"));
+  if (url.pathname.endsWith("/functions/v1/kma")) { const k = kmaMock("Asia/Seoul"); if (globalThis.__pcKmaMid) k.mid = globalThis.__pcKmaMid(); return ok(k); }
   return { ok: false, status: 404, json: async () => null };
 };
 
@@ -310,4 +311,116 @@ test("상세 시간별·비 카드: 출처가 바뀌는 곳에 「여기부터 �
   assert.match(rainCardHTML(vm, "metric"), /KMA nowcast → ECMWF/);
   assert.match(hourCols(vm, i, i + 24, "metric"), /From here: ECMWF/);
   await setLang("ko");
+});
+
+/* ---------- 기상청 중기 (스위치 kma_mid) ---------- */
+const addD = (ymd, n) => new Date(Date.parse(ymd + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+function midMock() {
+  const today = WCg().localNow("Asia/Seoul").slice(0, 10), y = addD(today, -1);
+  const rows = [];
+  for (let n = 4; n <= 10; n++) {
+    const single = n >= 8, date = addD(y, n);
+    const am = { pop: 30, wf: "구름많음", code: 2 }, pm = single ? { ...am } : { pop: 60, wf: "흐리고 비", code: 61 };
+    rows.push({ date, lead: n, single, am, pm, tmin: n === 6 ? null : 0, tmax: n === 6 ? null : 15 });
+  }
+  return { tmFc: y.replace(/-/g, "") + "1800", issued: y + "T18:00", regId: "11B00000", region: "서울·인천·경기", taCode: "11B10101", city: "서울", rows };
+}
+
+test("중기: midSeries — 오전·오후 중 큰 확률·코드, 강수량 없음, 빈 입력", () => {
+  const m = S.midSeries(midMock());
+  assert.deepEqual(m.hourly, { time: [] });
+  assert.equal(m.daily.time.length, 7);
+  assert.equal(m.daily.precipitation_probability_max[0], 60);
+  assert.equal(m.daily.weather_code[0], 61);
+  assert.equal(m.daily.precipitation_probability_max[5], 30, "8~10일 하루 한 값");
+  assert.equal(m.daily.precipitation_sum[0], null);
+  assert.equal(m.daily.temperature_2m_max[2], null);
+  assert.equal(S.midSeries(null), null); assert.equal(S.midSeries({ rows: [] }), null);
+  assert.equal(S.midBaseLabel({ issued: "2026-12-06T18:00" }), "12-06 18:00");
+  assert.equal(S.midBaseLabel(null), null);
+  const k = { ok: true, hourly: { time: [], src: [] }, mid: midMock() };
+  assert.ok(S.kmaSeries(k).kma_mid, "kmaSeries 에 kma_mid 포함");
+});
+
+test("중기: resolveTiers — 스위치 켜면 「기상청 우선」 4~10일 = 기상청 중기(없으면 base), 해외·꺼짐은 om", () => {
+  const on = S.resolveTiers(null, { kr: true, midOn: true });
+  assert.deepEqual(on.map((t) => t.choice), ["kma_ultra", "kma_vilage", "kma_mid"]);
+  assert.deepEqual(on[2].sources, ["kma_mid", "om"]);
+  assert.deepEqual(S.resolveTiers(null, { kr: true, midOn: true, base: "met" })[2].sources, ["kma_mid", "met"]);
+  assert.equal(S.resolveTiers(null, { kr: true, midOn: false })[2].choice, "om");
+  assert.equal(S.resolveTiers(null, { kr: false, midOn: true })[2].choice, "om");
+  assert.equal(S.resolveTiers({ preset: "custom", tiers: { mid: "kma_mid" } }, { kr: true, midOn: true })[2].choice, "kma_mid");
+  assert.deepEqual(S.neededSources(on), { kma: true, models: [] });
+  assert.deepEqual(S.notReady(true), []); assert.deepEqual(S.notReady(false), ["kma_mid"]);
+  assert.equal(DEFAULT_FLAGS.kma_mid, false, "활용신청·배포 전까지 꺼 둠");
+});
+
+test("중기: 설정 화면 — 스위치 켜면 선택 가능·설명 바뀜", async () => {
+  await setLang("ko");
+  const f = { preset: "custom", tiers: { now: "kma_ultra", short: "kma_vilage", mid: "kma_mid" } };
+  assert.match(fsrcSectionHTML(f, false, false), /<option value="kma_mid" selected disabled>기상청 중기 \(준비 중\)/);
+  const on = fsrcSectionHTML(f, false, true);
+  assert.match(on, /<option value="kma_mid" selected>기상청 중기 \(한국만\)/);
+  assert.match(fsrcSectionHTML(null, false, true), /기상청 초단기 → 단기 → 중기\(4~10일\)/);
+  assert.match(fsrcSectionHTML(null, false, false), /4일째부터는 Open-Meteo 자동/);
+});
+
+test("getWeather: 기상청 우선 + 중기 — 4일째부터 날별은 기상청 중기, 시간별은 Open-Meteo", async () => {
+  WCg().config({ kma: () => true, sbUrl: () => "https://x.supabase.co", sbKey: () => "k" });
+  globalThis.__pcKmaMid = midMock;
+  try {
+    data.setFlags({ kma: true, pro_gate: false, kma_mid: true });
+    data.setSourcePref(null);
+    const city = { id: "t-kr-mid", lat: 37.33, lon: 127.33, tz: "Asia/Seoul", country: "KR" };
+    const res = await data.getWeather(city, { force: true });
+    const D = res.wx.daily, today = WCg().localNow("Asia/Seoul").slice(0, 10);
+    const d4 = D.time.indexOf(addD(today, 4)), d5 = D.time.indexOf(addD(today, 5));
+    assert.ok(d4 > 0);
+    assert.equal(D.src[d4], "kma_mid"); assert.equal(D.temperature_2m_max[d4], 15); assert.equal(D.precipitation_probability_max[d4], 60);
+    assert.equal(D.precipitation_sum[d4], null, "중기에 없는 강수량은 다른 출처로 채우지 않음");
+    assert.equal(D.src[d5], "om", "최고·최저가 없는 날은 다음 후보(Open-Meteo)");
+    const H = res.wx.hourly, hi = H.time.indexOf(addD(today, 4) + "T12:00");
+    assert.equal(H.src[hi], "om", "중기에는 시간별이 없음");
+    assert.match(res.sig, /kma_mid/);
+    assert.equal(res.kmaMidBase, addD(today, -1).slice(5) + " 18:00");
+    const { dailyHTML } = await import("../app/ui/weather.js");
+    const { buildVM } = await import("../app/ui/vm.js");
+    await setLang("ko");
+    assert.match(dailyHTML(buildVM(city, res, null, null), "metric", city.id), /class="dr-src"[^>]*>기상청 중기</);
+    // 스위치 끄면 4~10일은 Open-Meteo
+    data.setFlags({ kma_mid: false });
+    const off = await data.getWeather({ ...city, id: "t-kr-mid2", lat: 37.44 }, { force: true });
+    assert.ok(!off.wx.daily.src.includes("kma_mid"));
+  } finally { WCg().config({ kma: () => false }); delete globalThis.__pcKmaMid; data.setFlags({ kma_mid: false }); }
+});
+
+/* ---------- 리드별 정확도 묶음 (sql/08 pc_lead_group 과 같은 기준) ---------- */
+test("정확도: 5묶음(출처가 바뀌는 지점) 과 화면 표", async () => {
+  const A = await import("../app/accuracy.js");
+  const g = A.leadGroup;
+  assert.equal(g("h1"), "h0-6"); assert.equal(g("h6"), "h0-6"); assert.equal(g("0-5h"), "h0-6");
+  assert.equal(g("d0"), "d1"); assert.equal(g("d1"), "d1");
+  assert.equal(g("d2"), "d2-3"); assert.equal(g("d3"), "d2-3");
+  assert.equal(g("d4"), "d4-7"); assert.equal(g("d7"), "d4-7");
+  assert.equal(g("d8"), "d8-10"); assert.equal(g("d10"), "d8-10");
+  assert.equal(g("d11"), null); assert.equal(g("all"), null); assert.equal(g("5-24h"), null);
+  assert.equal(g("prev-evening"), "prev-evening");
+  const rows = [
+    { source: "kma", model: "mid", lead_group: "d4-7", lead_bucket: "*", win: "am", days: 20, n: 600, csi: 0.41, brier: 0.12, tmax_n: 0 },
+    { source: "kma", model: "mid", lead_group: "d4-7", lead_bucket: "d5", win: "am", days: 20, n: 150, csi: 0.4 },
+    { source: "kma", model: "mid", lead_group: "d4-7", lead_bucket: "d4", win: "am", days: 20, n: 150, csi: 0.45 },
+    { source: "om", model: "ecmwf_ifs", lead_group: "h0-6", lead_bucket: "*", win: "1h", days: 20, n: 5000, csi: 0.5, brier: 0.08 },
+    { source: "kma", model: "mid", lead_group: "d8-10", lead_bucket: "*", win: "d24", days: 20, n: 300, csi: 0.3, tmax_n: 300, tmax_mae: 1.84, tmin_n: 300, tmin_mae: 1.2 },
+    { source: "x", model: "y", lead_group: "weird", lead_bucket: "all", win: "1h" },
+  ];
+  const G = A.groupAccuracy(rows);
+  assert.deepEqual(G.map((x) => x.group), ["h0-6", "d4-7", "d8-10"]);
+  assert.deepEqual(G[1].fine.map((r) => r.lead_bucket), ["d4", "d5"]);
+  assert.equal(A.groupAccuracy(null).length, 0);
+  const { accuracyHTML } = await import("../app/ui/admin.js");
+  await setLang("ko");
+  const html = accuracyHTML(rows);
+  assert.match(html, /몇 시간 전 \(0~6시간\)/); assert.match(html, /4~7일 전/); assert.match(html, /8~10일 전/);
+  assert.match(html, /1일 단위 보기/); assert.match(html, /<td>1\.8<\/td>/);
+  assert.equal(accuracyHTML([]), "");
 });

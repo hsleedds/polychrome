@@ -41,8 +41,8 @@ export function agencyCount(cm, from, hours = 24) {
 export function primarySrc(res) { return res?.kmaBase ? "kma" : res?.src === "met" ? "met" : "om"; }
 /** SPEC 12 출처 키 → 이름. 시간별 키(kma_ultra·kma_vilage·om·met·모델)와 예전 키(kma·om·met) 모두 */
 export function srcLabel(k) { return t.has("fsrc.name." + k) ? t("fsrc.name." + k) : t("srcName." + k); }
-/** 날별 줄 이름: 기상청 날별 값은 초단기+단기 시간별에서 나오므로 「기상청」 */
-export function dailySrcLabel(k) { return k && k.startsWith("kma") ? t("srcName.kma") : k === "om" ? t("srcName.om") : srcLabel(k); }
+/** 날별 줄 이름: 기상청 날별 값은 초단기+단기 시간별에서 나오므로 「기상청」, 중기는 「기상청 중기」 */
+export function dailySrcLabel(k) { return k === "kma_mid" ? srcLabel(k) : k && k.startsWith("kma") ? t("srcName.kma") : k === "om" ? t("srcName.om") : srcLabel(k); }
 /** 시간 j의 출처 키 (이어 붙이기 전 예보면 주 예보 출처) */
 export function srcAt(vm, j) { return vm.H.src?.[j] || primarySrc(vm.res); }
 /** [from, to) 구간의 출처 이름을 바뀌는 순서대로 「A → B」 (이어 붙이기 전 예보면 주 예보 출처 하나) */

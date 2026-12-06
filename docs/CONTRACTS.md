@@ -30,10 +30,10 @@
 
 ### 앱 출처 키 (`app/sources.js`, SPEC 12)
 - 구간 `TIERS`: `now {toH:6}` · `short {toDay:4}`(내일·모레·글피까지) · `mid`(4~10일).
-- 키: `kma_ultra`(기상청 초단기, kma 응답 `hourly.src[i]==='ultra'`), `kma_vilage`(단기, `'vilage'`), `kma_mid`(중기 — 준비 중, 선택 불가), `om`(Open-Meteo 자동/best match; MET 대체 시 `met`), 모델 `ecmwf gfs icon jma ukmo meteofrance gem` → Open-Meteo `models=` 후보 `MODELS[key]`(collect 함수 id 먼저, compareModels id 대체).
+- 키: `kma_ultra`(기상청 초단기, kma 응답 `hourly.src[i]==='ultra'`), `kma_vilage`(단기, `'vilage'`), `kma_mid`(중기 — kma 응답 `mid.rows`, 날별만, `midSeries()`; 스위치 `kma_mid` 꺼지면 「준비 중」), `om`(Open-Meteo 자동/best match; MET 대체 시 `met`), 모델 `ecmwf gfs icon jma ukmo meteofrance gem` → Open-Meteo `models=` 후보 `MODELS[key]`(collect 함수 id 먼저, compareModels id 대체).
 - 설정(localStorage `pc:state:v1`의 `fsrc`): `{preset:'kma-first'|'one-model'|'custom', model, tiers:{now, short, mid}}`. 기본 `kma-first`.
-- `resolveTiers(fsrc, {kr, gate, base})` → stitch 구간. 한국: 초단기→단기→om, 해외: 모두 om(현지 기관 우선). 해외 도시의 기상청 선택·준비 중 출처는 om으로. `gate`(스위치 `pro_gate`)가 켜지면 `one-model`·`custom`은 `kma-first`로.
-- 앱 예보(`getWeather`) 결과: `wx.hourly.src[]`·`wx.daily.src[]`·`wx.daily.derived[]`, `res.kmaBase`(단기 발표)·`res.kmaUltraBase`(초단기 발표)·`res.sig`. `wx.current`는 지금 시간의 출처 값으로 맞춤. `hourly.kma[]`(기상청 칸 1)는 호환용으로 유지.
+- `resolveTiers(fsrc, {kr, gate, base, midOn})` → stitch 구간. `midOn`(스위치 `kma_mid`)이면 「기상청 우선」 mid = `kma_mid`(후보 `[kma_mid, base]`). 한국: 초단기→단기→om, 해외: 모두 om(현지 기관 우선). 해외 도시의 기상청 선택·준비 중 출처는 om으로. `gate`(스위치 `pro_gate`)가 켜지면 `one-model`·`custom`은 `kma-first`로.
+- 앱 예보(`getWeather`) 결과: `wx.hourly.src[]`·`wx.daily.src[]`·`wx.daily.derived[]`, `res.kmaBase`(단기 발표)·`res.kmaUltraBase`(초단기 발표)·`res.kmaMidBase`(중기 발표 "MM-DD HH:MM")·`res.sig`. `wx.current`는 지금 시간의 출처 값으로 맞춤. `hourly.kma[]`(기상청 칸 1)는 호환용으로 유지.
 
 (sky-core 구현 반영) `twilight` 추가 필드 `dark{start,end}`, `polarDay`, `polarNight`, `whiteNight`; `milkyWayWindow`에 `moonless`; `findAlignments` 결과에 `illum, partAlt, offsetDeg, distKm, bearing`, 옵션 `widthM`; 보조 `sizeRatio, angularSize, refraction, localTime, localToDate`.
 
