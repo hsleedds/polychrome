@@ -894,5 +894,9 @@
  "pl.osmAttr": "지도 © OpenStreetMap 기여자",
  "attr.osm": "지도 © OpenStreetMap 기여자",
  "attr.osm.note": "국내 장소 검색 색인 · ODbL 1.0",
- "pl.k.landmark": "랜드마크"
+ "pl.k.landmark": "랜드마크",
+ "pl.shortLink": "짧은 링크(naver.me·kko.to·maps.app.goo.gl 등)는 좌표가 들어 있지 않아요. 지도 앱에서 링크를 연 뒤 주소창의 전체 링크를 복사해 붙여 주세요.",
+ "pl.linkNoCoord": "이 지도 링크에서는 좌표를 찾지 못했어요. 지도에서 위치를 한 번 누른 뒤 공유한 링크나 전체 링크를 붙여 주세요.",
+ "pl.linkPlace": "지도 링크 위치",
+ "pl.k.address": "주소"
 }

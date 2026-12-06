@@ -906,5 +906,9 @@
  "pl.osmAttr": "Map data © OpenStreetMap contributors",
  "attr.osm": "Map data © OpenStreetMap contributors",
  "attr.osm.note": "Korean place search index · ODbL 1.0",
- "pl.k.landmark": "Landmark"
+ "pl.k.landmark": "Landmark",
+ "pl.shortLink": "Short links (naver.me, kko.to, maps.app.goo.gl…) don't contain coordinates. Open the link in the map app and paste the full link from the address bar.",
+ "pl.linkNoCoord": "Couldn't find coordinates in this map link. Tap the spot on the map, then share or paste the full link.",
+ "pl.linkPlace": "Location from map link",
+ "pl.k.address": "Address"
 }

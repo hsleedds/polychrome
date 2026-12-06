@@ -18,7 +18,7 @@
 - 사용자에게 **우리 예측은 당분간 안 보여 줌**. 예보 출처는 사용자가 리드타임 단계별로 고름 → 기상예보업 등록 불필요(HS 12-05).
 - **정확도 묶음(HS 12-07 「더 합리적인 걸로」)**: 계산·저장은 1일(6시간까지는 1시간) 단위, 화면·가중치는 **예보 출처가 바뀌는 지점에 맞춘 5묶음** — 몇 시간 전(0~6h, 초단기) · 전날(6h 넘고 다음 날까지, 「전날 저녁」 조각 따로) · 2~3일 전(단기 끝) · 4~7일 전(중기 오전·오후) · 8~10일 전(중기 하루). 묶음 안 비교가 공정하도록. 리드 일수 = 대상 날짜 − 발표 날짜(KST).
 - 기관 값은 **출처와 함께 그대로**(판정 없음, SPEC §11 A). 대화창·뜨는 창 배경 = 앱 바탕색 30%, 화면 속 칸(카드·메뉴·타일·메인 카드) 배경 = 칸 색 30%(`--panel`), 국기 진하기 70%(`--flag-alpha`) — HS 12-06.
-- **카카오·MapTiler 안 씀(HS 12-07)**: 카카오 무료 한도는 계정당 앱 하나뿐이라 RainCatch는 유료 → 무료 방식으로. **장소 검색** 순서 = ① 우리 자료(시·군·구 목록 + `data/landmarks.json`) ② 한국 OSM 색인(`app/places-index.js`) ③ Open-Meteo 지명(한국에서 같은 이름이 없을 때, `viaOm`). OSM 색인 = Actions `places-index`가 매달 Geofabrik 한국 자료를 이름 첫 글자별 조각으로 잘라 `places-data` 가지에 올림 → jsDelivr로 필요한 조각 하나만 받음(0원). 색인이 없거나 못 받으면 조용히 ①·③만. ODbL 표시 「지도 © OpenStreetMap 기여자」(검색 결과 + 설정 출처). OSM 자료는 우리 DB(landmarks 등)와 섞지 않음. Nominatim은 깃발 `nominatim_dev`(기본 꺼짐)일 때만. 서버 함수 `places`(카카오)는 쓰지 않음.
+- **카카오·MapTiler 안 씀(HS 12-07)**: 카카오 무료 한도는 계정당 앱 하나뿐이라 RainCatch는 유료 → 무료 방식으로. **장소 검색** 순서 = ① 우리 자료(시·군·구 목록 + `data/landmarks.json`) ② 한국 OSM 색인(`app/places-index.js`) ③ 도로명·지번 주소(서버 함수 `juso` = 정부 도로명주소 API, 깃발 `juso` 기본 꺼짐, 주소처럼 보일 때만, UTM-K→WGS84 `juso/utmk.js`) ④ Open-Meteo 지명(한국에서 같은 이름·주소가 없을 때, `viaOm`). 지도 링크(카카오·네이버·구글·애플·geo:) 붙여넣기 = `app/map-link.js`(서버 없이 주소에서 좌표·이름, 짧은 링크는 「전체 링크를 붙여 주세요」). 검색어·위치는 서버에 저장 안 함. OSM 색인 = Actions `places-index`가 매달 Geofabrik 한국 자료를 이름 첫 글자별 조각으로 잘라 `places-data` 가지에 올림 → jsDelivr로 필요한 조각 하나만 받음(0원). 색인이 없거나 못 받으면 조용히 ①·③만. ODbL 표시 「지도 © OpenStreetMap 기여자」(검색 결과 + 설정 출처). OSM 자료는 우리 DB(landmarks 등)와 섞지 않음. Nominatim은 깃발 `nominatim_dev`(기본 꺼짐)일 때만. 서버 함수 `places`(카카오)는 쓰지 않음.
 - **지도 바탕(계획만, 12-07)**: 한국 = 브이월드 배경지도, 해외 = OSM 기반 자체 지도 조각(Protomaps). 지금 타일은 개발용 OSM. 구글 지도 계산 안 씀 — 자체 지형(Terrarium)·랜드마크 엔진.
 
 ## 실행·시험·배포
@@ -32,7 +32,7 @@
 1. 앱 설치 아이콘(manifest)·스토어용 크기는 출시 때.
 2. 대화창 흐림(14px) 결정 · Open-Meteo 상용 구독(출시 전 필수).
 3. 키 받으면: VWorld(배경지도·공역) · GIS건물통합정보 · API허브(과거 예보로 정확도 학습). 지도 바탕 만들기(브이월드 + Protomaps).
-4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin · quakes · places.
+4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin · quakes. `juso`(코드만): 도로명주소 API 승인키(검색 + 좌표제공 따로) 받으면 Secrets `JUSO_KEY`·`JUSO_COORD_KEY` → 배포(index.ts+shape.js+utmk.js) → 깃발 `juso` 켜기.
 5. **정확도 켜기(HS 필요)**: ① 공공데이터포털 「기상청_중기예보 조회서비스」 활용신청(KMA_KEY와 같은 키) ② ADMIN_TOKEN Secret + `private_config.cron_token` ③ HS 승인 뒤: `sql/03`·`04`·`08` 적용(08은 BEGIN…ROLLBACK 시험 먼저) → 함수 배포 `kma`(index.ts+kma-mid.js) · `collect`(index.ts+kma-mid.js+daily-agg.js) · `observe` · `score` → cron(sql/03 + 08의 `polychrome-collect-mid` 06:40·18:40 KST, `polychrome-fc-daily-clean`) → 중기 응답 확인 뒤 앱 스위치 `kma_mid` 켜기.
 6. 확인할 것: 기온 도시 코드 「확인 필요」 20곳(`TA_CITIES_UNVERIFIED`, 확인되면 기본 목록으로) · 단기 PCP 시간 해석(`KMA_PCP_HOUR_ENDING`, 첫 실측 비교).
 7. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.

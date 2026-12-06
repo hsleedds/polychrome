@@ -1,11 +1,14 @@
 /* 장소 검색 — 드론 화면 「어디서 날리나요」 등에서 씀. (HS 12-07: 카카오·MapTiler 유료 → 무료 방식으로)
  * 순서: ① 우리 자료 — 한국 시·군·구 목록(즉시) + data/landmarks.json
  *       ② 한국 OSM 색인(app/places-index.js, 정적 조각·jsDelivr, 0원)
- *       ③ Open-Meteo 지오코딩(세계 도시·마을, viaOm → 서버 공용 캐시) — 한국에서 같은 이름을 못 찾았을 때만
+ *       ③ 도로명·지번 주소(정부 도로명주소 API, 서버 함수 juso — 깃발 juso 켜졌고 검색어가 주소처럼 보일 때만)
+ *       ④ Open-Meteo 지오코딩(세계 도시·마을, viaOm → 서버 공용 캐시) — 한국에서 같은 이름·주소를 못 찾았을 때만
+ * 지도 링크 붙여넣기는 app/map-link.js(화면에서 먼저 확인). 검색어·위치는 서버에 저장하지 않는다.
  * Nominatim은 개발용 정책(1초 1회)이라 손님 경로에서 뺌 — 깃발 nominatim_dev(기본 꺼짐)일 때만.
  * 카카오 서버 함수 places 는 저장소에만 남기고 쓰지 않는다. */
 import { searchRegions } from "./data/regions-kr.js";
 import { geocode, tfetch, flag } from "./data.js";
+import { SB_URL, SB_KEY } from "./config.js";
 import { searchOsm, fold } from "./places-index.js";
 
 /* 하루 검색 상한 — HS 12-06 「건당 비용이 드는 기능은 무료 무제한 금지」.
@@ -91,6 +94,29 @@ async function nominatimDev(q, lang) {
   return v;
 }
 
+/* ---------- ③ 주소 (juso) ---------- */
+/** 주소처럼 보이나: 한글 + 「…로/길 숫자」 또는 「…동/리/가 숫자(-숫자)」 */
+export function looksLikeAddress(q) {
+  const s = String(q || "").trim();
+  return /[가-힣]/.test(s) && /[가-힣\d](로|길)\s*\d+|[가-힣](동|리|가)\s*(산\s*)?\d+(-\d+)?(\s|$)/.test(s);
+}
+/** juso 함수 응답 → 공통 모양 (순수 함수) */
+export function shapeJuso(j, label = (g) => g) {
+  return (Array.isArray(j?.results) ? j.results : []).filter((x) => Number.isFinite(x?.lat) && Number.isFinite(x?.lon) && x.road)
+    .map((x) => ({ id: `a-${x.lat},${x.lon}`, name: x.bd || x.road, sub: (x.bd ? x.road : x.jibun || "") || label("address"), lat: x.lat, lon: x.lon, country: "KR", tz: "Asia/Seoul", kind: "address", src: "juso" }));
+}
+const jusoMem = new Map();
+async function addresses(q, label) {
+  if (jusoMem.has(q)) return jusoMem.get(q);
+  let v = [];
+  try {
+    const r = await tfetch(`${SB_URL}/functions/v1/juso?q=${encodeURIComponent(q)}`, { headers: { apikey: SB_KEY } }, 9000);
+    if (r.ok) v = shapeJuso(await r.json(), label);
+  } catch { /* 없음 */ }
+  jusoMem.set(q, v);
+  return v;
+}
+
 /** 이름이 검색어와 똑같은 결과가 있나(띄어쓰기·대소문자 무시, 시·군·구 끝 글자 무시) */
 export function hasExact(list, q) {
   const n = fold(q).replace(/\s+/g, "");
@@ -99,7 +125,7 @@ export function hasExact(list, q) {
   return list.some((p) => p.tier === 0 || eq(p.name) || eq(p.short) || eq(p.nko) || eq(p.nen) || (p.alias || []).some(eq));
 }
 
-/** 원격 결과: 랜드마크 → OSM 색인 → (한국에서 같은 이름 없으면) Open-Meteo 지명 → (개발용 깃발) Nominatim
+/** 원격 결과: 랜드마크 → OSM 색인 → (주소처럼 보이면) 도로명주소 → (한국에서 같은 이름·주소 없으면) Open-Meteo 지명 → (개발용 깃발) Nominatim
  *  opts.ref = 기준점 {lat,lon}(지금 지도·도시) — OSM 결과 순위에 씀. opts.label(g) = 종류 묶음 이름. */
 export async function remotePlaces(q, lang, { unlimited = false, ref = null, label = (g) => g, local = [] } = {}) {
   const v = String(q || "").trim();
@@ -107,15 +133,16 @@ export async function remotePlaces(q, lang, { unlimited = false, ref = null, lab
     loadLandmarks().then((lib) => matchLandmarks(lib, v, lang, label)).catch(() => []),
     searchOsm(v, { lang, ref, label }).catch(() => []),
   ]);
+  const addr = flag("juso") && looksLikeAddress(v) ? await addresses(v, label).catch(() => []) : [];
   let cityList = [], limited = false;
-  if (!hasExact([...local, ...lm, ...osm], v)) ({ list: cityList, limited } = await cities(v, lang, unlimited));
+  if (!addr.length && !hasExact([...local, ...lm, ...osm], v)) ({ list: cityList, limited } = await cities(v, lang, unlimited));
   const poi = flag("nominatim_dev") ? await nominatimDev(v, lang).catch(() => []) : [];
-  return { list: [...lm, ...osm, ...cityList, ...poi], limited };
+  return { list: [...lm, ...osm, ...addr, ...cityList, ...poi], limited };
 }
 
 /** 결과에 쓰인 바깥 출처 이름(우리 자료는 빼고) */
 export function placeSources(list) {
-  const S = { osm: "OpenStreetMap", openmeteo: "Open-Meteo Geocoding (GeoNames)", nominatim: "OSM Nominatim" };
+  const S = { osm: "OpenStreetMap", juso: "행정안전부 도로명주소", openmeteo: "Open-Meteo Geocoding (GeoNames)", nominatim: "OSM Nominatim" };
   return [...new Set((list || []).map((p) => S[p.src]).filter(Boolean))].join(" · ");
 }
 export const usesOsm = (list) => (list || []).some((p) => p.src === "osm" || p.src === "nominatim");

@@ -906,5 +906,9 @@
  "pl.osmAttr": "Carte © contributeurs OpenStreetMap",
  "attr.osm": "Carte © contributeurs OpenStreetMap",
  "attr.osm.note": "Index des lieux en Corée · ODbL 1.0",
- "pl.k.landmark": "Monument"
+ "pl.k.landmark": "Monument",
+ "pl.shortLink": "Les liens courts (naver.me, kko.to, maps.app.goo.gl…) ne contiennent pas de coordonnées. Ouvrez le lien dans l'app de cartes et collez le lien complet de la barre d'adresse.",
+ "pl.linkNoCoord": "Aucune coordonnée trouvée dans ce lien. Touchez le lieu sur la carte, puis partagez ou collez le lien complet.",
+ "pl.linkPlace": "Lieu du lien de carte",
+ "pl.k.address": "Adresse"
 }

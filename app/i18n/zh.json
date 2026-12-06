@@ -906,5 +906,9 @@
  "pl.osmAttr": "地图 © OpenStreetMap 贡献者",
  "attr.osm": "地图 © OpenStreetMap 贡献者",
  "attr.osm.note": "韩国地点搜索索引 · ODbL 1.0",
- "pl.k.landmark": "地标"
+ "pl.k.landmark": "地标",
+ "pl.shortLink": "短链接(naver.me、kko.to、maps.app.goo.gl 等)不含坐标。请在地图应用中打开链接,然后粘贴地址栏中的完整链接。",
+ "pl.linkNoCoord": "未能从此地图链接中找到坐标。请在地图上点选位置后分享,或粘贴完整链接。",
+ "pl.linkPlace": "地图链接位置",
+ "pl.k.address": "地址"
 }

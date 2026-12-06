@@ -17,6 +17,8 @@ export const DEFAULT_FLAGS = Object.freeze({
   places: false,      // 카카오 장소 검색(server/functions/places) — 쓰지 않음(HS 12-07: 유료 → OSM 색인으로 대체)
   // 개발용 Nominatim 장소 검색(1초 1회 정책이라 손님에게는 안 씀). 시험할 때만 켬.
   nominatim_dev: false,
+  // HS 12-07 — 도로명·지번 주소 검색(서버 함수 juso, 도로명주소 API 승인키 JUSO_KEY). 함수 배포·키 넣은 뒤 true.
+  juso: false,
   tides: false,
   buildings: false,
   maps: false,

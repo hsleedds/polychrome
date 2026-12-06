@@ -9,6 +9,7 @@ import { viaOm } from "../om-proxy.js";
 import { icon } from "../icons.js";
 import { localPlaces, remotePlaces, dedupePlaces, placeSources, usesOsm, SEARCH_DAILY_MAX } from "../place-search.js";
 import { OSM_COPYRIGHT } from "../places-index.js";
+import { parseMapLink } from "../map-link.js";
 import { safeStorage } from "../state.js";
 import { tfetch, cacheGet, cachePut } from "../data.js";
 import { localNow } from "../core.js";
@@ -305,6 +306,13 @@ export function renderDrone(root, ctx) {
   q.addEventListener("input", () => {
     const v = q.value.trim(), my = ++qseq, L = lang();
     clearTimeout(qtm);
+    // 지도 링크(카카오·네이버·구글·애플)를 붙여 넣으면 그 자리 하나만 — 서버 없이 주소에서 좌표를 읽음
+    const link = /[:/.]/.test(v) ? parseMapLink(v) : null;
+    if (link) {
+      if (link.short || link.unsupported) { drawResults([], false); ul.innerHTML = `<li class="muted">${esc(t(link.short ? "pl.shortLink" : "pl.linkNoCoord"))}</li>`; return; }
+      drawResults([{ id: "link", name: link.name || t("pl.linkPlace"), sub: `${link.lat.toFixed(5)}, ${link.lon.toFixed(5)}`, lat: link.lat, lon: link.lon, src: "link" }], false);
+      return;
+    }
     const local = localPlaces(v, L);
     if (v.length < 2) { drawResults(local, false); return; }
     drawResults(local, true);

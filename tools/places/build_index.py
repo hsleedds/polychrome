@@ -177,15 +177,19 @@ def key_levels(token):
     return ["x/x"]
 
 
-TOKEN_SPLIT = re.compile(r"[\s·,/\-]+")
+TOKEN_SPLIT = re.compile(r"[\s·,/]+")  # 하이픈은 나누지 않음(Sinpyeong-ri → 한 단어)
+# 단어 첫머리로 쓰지 않는 흔한 꼬리말(이것만으로 조각이 수십만 바이트가 됨 — 첫 실행 en/ri 870 KB). 이름 첫 단어는 항상 넣는다.
+STOP = {"ri", "dong", "do", "gu", "si", "gun", "eup", "myeon", "ga", "ro", "gil", "the", "of", "station", "temple", "park", "san"}
 
 
 def tokens(e):
     seen = []
     for nm in (e[0], e[1]):
-        for w in TOKEN_SPLIT.split(nm or ""):
+        for i, w in enumerate(TOKEN_SPLIT.split(nm or "")):
             w = w.strip("()[]'\"")
-            if w and w not in seen: seen.append(w)
+            if not w or w in seen: continue
+            if i > 0 and fold(w) in STOP: continue
+            seen.append(w)
     return seen
 
 
