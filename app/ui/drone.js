@@ -5,8 +5,9 @@
  * 「비행 가능」·「비행하기 좋음」 같은 판정 문구는 쓰지 않는다. */
 import { t, lang, cityName } from "../i18n.js";
 import { esc, header } from "./dom.js";
+import { viaOm } from "../om-proxy.js";
 import { icon } from "../icons.js";
-import { localPlaces, remotePlaces, dedupePlaces, PLACE_SOURCE } from "../place-search.js";
+import { localPlaces, remotePlaces, dedupePlaces, PLACE_SOURCE, SEARCH_DAILY_MAX } from "../place-search.js";
 import { safeStorage } from "../state.js";
 import { tfetch, cacheGet, cachePut } from "../data.js";
 import { localNow } from "../core.js";
@@ -56,7 +57,7 @@ async function loadWx(lat, lon, tz) {
   if (wxMem.has(k)) return wxMem.get(k);
   const p = (async () => {
     try {
-      const r = await tfetch(omDroneUrl(lat, lon, tz), {}, 10000);
+      const r = await tfetch(viaOm(omDroneUrl(lat, lon, tz)), {}, 10000);
       if (r.ok) { const j = await r.json(); if (j?.hourly?.time) { const v = { hourly: j.hourly, tz: j.timezone || tz || "UTC" }; cachePut(k, v); return { ...v, at: Date.now() }; } }
     } catch { /* 자료 없음 */ }
     return c ? { ...c.v, at: c.at, stale: true } : null;
@@ -305,9 +306,10 @@ export function renderDrone(root, ctx) {
     if (v.length < 2) { drawResults(local, false); return; }
     drawResults(local, true);
     qtm = setTimeout(async () => {
-      const remote = await remotePlaces(v, L);
+      const { list: remote, limited } = await remotePlaces(v, L, { unlimited: !!ctx.store.get().admin });
       if (my !== qseq || !root.isConnected) return;
       drawResults(dedupePlaces([...local, ...remote]).slice(0, 12), false);
+      if (limited) ul.insertAdjacentHTML("beforeend", `<li class="muted">${esc(t("dr.searchLimit", { n: SEARCH_DAILY_MAX }))}</li>`);
     }, 700); // 입력이 멈춘 뒤 한 번만 (Nominatim 1초 1회 정책)
   });
   q.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); q.blur(); } });

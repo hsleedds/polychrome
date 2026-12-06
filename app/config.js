@@ -34,6 +34,9 @@ export const DEFAULT_FLAGS = Object.freeze({
   // HS 12-06 — 출사 기능 이용권: 첫 7일 무료 → 기능별 광고 1번 = 24시간(로그인하면 광고 1번 = 모든 기능 24시간). 화산·지진은 항상 무료.
   // 지금 광고는 시험용 화면(app/ui/adgate.js). 관리자는 항상 열림.
   ad_gate: true,
+  // HS 12-06 결정 ① — Open-Meteo를 서버 캐시(Edge Function om)로: 같은 5 km 칸은 30분에 한 번만 부름.
+  // om 함수 배포·OPEN_METEO_KEY 넣은 뒤 true. 꺼져 있으면 브라우저가 Open-Meteo를 바로 부름(개발용 무료 API).
+  om_proxy: false,
 });
 
 export const MAX_CITIES = 5;

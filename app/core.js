@@ -1,6 +1,7 @@
 /* WeatherCore / SkyCore 접근 계층.
  * 계산은 반드시 core/*.js 를 쓴다. 다만 다른 작업이 아직 끝나지 않아 함수가 없을 수 있으므로,
  * 화면이 멈추지 않도록 최소한의 대체(fallback) 구현을 둔다. core에 함수가 생기면 자동으로 그쪽을 쓴다. */
+import { viaOm } from "./om-proxy.js";
 import { localNow as fmtLocalNow, localToDate, dateToLocal, addDays, hourOf } from "./format.js";
 
 const G = typeof globalThis !== "undefined" ? globalThis : {};
@@ -18,11 +19,11 @@ const CURRENT = "temperature_2m,apparent_temperature,weather_code,wind_speed_10m
 
 export function omUrl(o) {
   const f = wf("omUrl");
-  if (f) { try { const u = f(o); if (u) return u; } catch (e) { console.warn("omUrl", e); } }
+  if (f) { try { const u = f(o); if (u) return viaOm(u); } catch (e) { console.warn("omUrl", e); } }
   const days = o.days || 7;
-  return `https://api.open-meteo.com/v1/forecast?latitude=${(+o.lat).toFixed(4)}&longitude=${(+o.lon).toFixed(4)}` +
+  return viaOm(`https://api.open-meteo.com/v1/forecast?latitude=${(+o.lat).toFixed(4)}&longitude=${(+o.lon).toFixed(4)}` +
     `&hourly=${HOURLY}&daily=${DAILY}&current=${CURRENT}&timezone=${encodeURIComponent(o.tz || "auto")}` +
-    `&forecast_days=${days}&wind_speed_unit=ms` + (o.models ? `&models=${o.models}` : "");
+    `&forecast_days=${days}&wind_speed_unit=ms` + (o.models ? `&models=${o.models}` : ""));
 }
 
 export const isWet = (P, R) => { const f = wf("isWet"); return f ? f(P, R) : (P ?? 0) >= 50 || (R ?? 0) >= 0.5; };

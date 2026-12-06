@@ -18,6 +18,7 @@ import { renderShootcast } from "./ui/shootcast.js";
 import { renderQuake } from "./ui/quake.js";
 import { renderAccuracy } from "./ui/admin.js";
 import { gate } from "./ui/adgate.js";
+import { setOmProxy } from "./om-proxy.js";
 import { toast } from "./ui/dom.js";
 import { icon } from "./icons.js";
 
@@ -158,6 +159,7 @@ async function boot() {
     });
   }
   await Promise.race([loadFlags(), new Promise((r) => setTimeout(r, 1500))]);
+  setOmProxy(flag("om_proxy"));
   stack.push(location.hash || "#/weather");
   if (!location.hash) history.replaceState(null, "", location.pathname + location.search + "#/weather");
   render();

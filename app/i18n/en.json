@@ -859,5 +859,6 @@
  "acc.lockGuest": "Watch one ad to the end and use this feature free for the next 24 hours.",
  "acc.lockMember": "Watch one ad to the end and use all photo tools free for the next 24 hours — on all your devices.",
  "acc.watch": "Watch ad to unlock",
- "acc.joinHint": "Sign up for 7 days free; after that, one ad unlocks every tool for 24 h on all your devices. Sign-up is coming soon."
+ "acc.joinHint": "Sign up for 7 days free; after that, one ad unlocks every tool for 24 h on all your devices. Sign-up is coming soon.",
+ "dr.searchLimit": "You've used today's {n} place searches. City/district names and pasted coordinates still work."
 }

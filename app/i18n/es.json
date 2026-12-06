@@ -859,5 +859,6 @@
  "acc.lockGuest": "Mira un anuncio completo y usa esta función gratis durante las próximas 24 horas.",
  "acc.lockMember": "Mira un anuncio completo y usa todas las herramientas gratis durante 24 horas, en todos tus dispositivos.",
  "acc.watch": "Ver anuncio y desbloquear",
- "acc.joinHint": "Regístrate y tendrás 7 días gratis; después, 1 anuncio desbloquea todo 24 h en todos tus dispositivos. El registro llegará pronto."
+ "acc.joinHint": "Regístrate y tendrás 7 días gratis; después, 1 anuncio desbloquea todo 24 h en todos tus dispositivos. El registro llegará pronto.",
+ "dr.searchLimit": "Has usado las {n} búsquedas de lugares de hoy. Los nombres de ciudades y las coordenadas pegadas siguen funcionando."
 }

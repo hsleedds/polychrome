@@ -859,5 +859,6 @@
  "acc.lockGuest": "Regardez une pub jusqu’au bout pour utiliser cette fonction gratuitement pendant 24 heures.",
  "acc.lockMember": "Regardez une pub jusqu’au bout pour utiliser tous les outils photo pendant 24 heures, sur tous vos appareils.",
  "acc.watch": "Voir la pub et débloquer",
- "acc.joinHint": "Inscrivez-vous pour 7 jours gratuits ; ensuite, 1 pub débloque tout pendant 24 h sur tous vos appareils. Inscription bientôt disponible."
+ "acc.joinHint": "Inscrivez-vous pour 7 jours gratuits ; ensuite, 1 pub débloque tout pendant 24 h sur tous vos appareils. Inscription bientôt disponible.",
+ "dr.searchLimit": "Vous avez utilisé les {n} recherches de lieux du jour. Les noms de villes et les coordonnées collées fonctionnent toujours."
 }

@@ -2,6 +2,7 @@
 import { SB_URL, SB_KEY, DEFAULT_FLAGS, CACHE_MIN, MODELS_CACHE_MIN } from "./config.js";
 import { safeStorage } from "./state.js";
 import { W, omUrl, localNow } from "./core.js";
+import { viaOm } from "./om-proxy.js";
 import { nowIndex } from "./format.js";
 import { resolveTiers, neededSources, tiersSig, kmaSeries, MODELS, DEFAULT_FSRC } from "./sources.js";
 
@@ -206,7 +207,7 @@ export function getAir(city) {
       }
     } else {
       try {
-        const r = await tfetch(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${city.lat}&longitude=${city.lon}&current=pm10,pm2_5&timezone=${encodeURIComponent(city.tz)}`, {}, 8000);
+        const r = await tfetch(viaOm(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${city.lat}&longitude=${city.lon}&current=pm10,pm2_5&timezone=${encodeURIComponent(city.tz)}`), {}, 8000);
         if (r.ok) { const j = await r.json(); const pm10 = j.current?.pm10, pm25 = j.current?.pm2_5; if (pm10 != null || pm25 != null) v = { pm10: pm10 ?? null, pm25: pm25 ?? null, src: "cams", estimated: true, station: null, time: j.current?.time || null }; }
       } catch { /* */ }
     }
@@ -242,7 +243,7 @@ export const peekModels = (city) => cacheGet("models:" + ck(city))?.v || null;
 
 /* ---------- 지역 검색 (Open-Meteo 지오코딩) ---------- */
 export async function geocode(q, lang) {
-  const u = (l) => `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=${l}&format=json`;
+  const u = (l) => viaOm(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=${l}&format=json`);
   const get = async (l) => { try { const r = await tfetch(u(l), {}, 8000); return r.ok ? (await r.json()).results || [] : []; } catch { return []; } };
   const [ko, en] = await Promise.all([get("ko"), get("en")]);
   const enById = new Map(en.map((x) => [x.id, x]));
@@ -348,7 +349,7 @@ export function getClouds(city) {
   if (wx && !wx.stale && wx.wx.hourly.cloud_cover_low && (wx.wx.hourly.time?.length ?? 0) >= 96) return Promise.resolve(wx.wx.hourly);
   return once(key, async () => {
     try {
-      const r = await tfetch(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&timezone=${encodeURIComponent(city.tz)}&forecast_days=5`, {}, 10000);
+      const r = await tfetch(viaOm(`https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}&hourly=cloud_cover,cloud_cover_low,cloud_cover_mid,cloud_cover_high&timezone=${encodeURIComponent(city.tz)}&forecast_days=5`), {}, 10000);
       if (r.ok) { const j = await r.json(); if (j.hourly?.time) { cachePut(key, j.hourly); return j.hourly; } }
     } catch { /* */ }
     return c ? c.v : null;

@@ -7,6 +7,21 @@ import { geocode, tfetch } from "./data.js";
 
 const poiMem = new Map();
 
+/* 하루 검색 상한 (HS 12-06: 건당 비용 기능은 무료 무제한 금지) — 기기당, 서버로 나가는 검색만 셈(시·군·구 목록·같은 글자 재검색은 안 셈) */
+export const SEARCH_DAILY_MAX = 30;
+const QKEY = "pc:placeq:v1";
+const today = () => new Date().toISOString().slice(0, 10);
+export function searchQuota(now = new Date()) {
+  let o = null; try { o = JSON.parse(localStorage.getItem(QKEY) || "null"); } catch { /* */ }
+  const d = now.toISOString().slice(0, 10);
+  const used = o && o.d === d ? +o.n || 0 : 0;
+  return { used, left: Math.max(0, SEARCH_DAILY_MAX - used), max: SEARCH_DAILY_MAX };
+}
+function spendQuota() {
+  const q = searchQuota();
+  try { localStorage.setItem(QKEY, JSON.stringify({ d: today(), n: q.used + 1 })); } catch { /* */ }
+}
+
 /** Nominatim jsonv2 결과 → 공통 모양 (순수 함수, 테스트용) */
 export function shapeNominatim(arr) {
   if (!Array.isArray(arr)) return [];
@@ -50,13 +65,18 @@ export function localPlaces(q, lang) {
 }
 
 /** 원격 결과(도시 + 장소) */
-export async function remotePlaces(q, lang) {
+export async function remotePlaces(q, lang, { unlimited = false } = {}) {
+  const k = lang + ":" + q;
+  if (!poiMem.has(k)) {
+    if (!unlimited && searchQuota().left <= 0) return { list: [], limited: true };
+    if (!unlimited) spendQuota();
+  }
   const [g, p] = await Promise.all([
     geocode(q, lang).catch(() => []),
     PROVIDERS.poi(q, lang).catch(() => []),
   ]);
   const cities = g.map((x) => ({ id: x.id, name: lang !== "ko" ? x.name_en : x.name_ko, sub: lang !== "ko" ? x.sub_en : x.sub_ko, lat: x.lat, lon: x.lon, country: x.country, tz: x.tz, kind: "city" }));
-  return [...p, ...cities];
+  return { list: [...p, ...cities], limited: false };
 }
 
 export const PLACE_SOURCE = "OpenStreetMap Nominatim · Open-Meteo Geocoding";
