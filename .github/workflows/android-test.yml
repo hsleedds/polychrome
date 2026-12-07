@@ -3,16 +3,11 @@
 # 시험판 릴리스(android-test)에 올린다. 손님용 배포가 아니라 HS 폰 시험용.
 name: android-test
 
+# HS 12-07: APK는 HS가 만들라고 할 때만 → main에 올려도 자동으로 만들지 않음.
+# 만들 때: git tag apk-<날짜·번호> && git push origin apk-<…>  (또는 GitHub 화면에서 Run workflow)
 on:
   push:
-    branches: [main]
-    paths:
-      - "index.html"
-      - "app/**"
-      - "core/**"
-      - "data/**"
-      - "android/**"
-      - ".github/workflows/android-test.yml"
+    tags: ["apk-*"]
   workflow_dispatch:
 
 permissions:
