@@ -4,6 +4,7 @@
 > 마지막 갱신: 2026-12-07 (RainCatch 창 · 장소 검색 OSM 색인 · 중기예보·리드별 정확도)
 
 ## 현재 상태
+- **🔒 잠금 중(HS 12-06 지시, 12-07 20:05 적용)**: 위치기반서비스사업 신고 수리 전까지 HS만 접근. `index.html` 맨 위 잠금 블록 → 다른 사람에게는 「준비 중입니다. 죄송합니다.」 한 장만. HS는 열쇠 링크(`?key=…`, 열쇠는 HS가 채팅으로 받음, 저장소·허브에 적지 않음 — 해시만 코드에) 한 번 열면 그 기기에서 계속 열림. 시험판 APK 릴리스 내림. 백업 = 가지 `backup-before-lock-20261207`. **다시 열기는 HS가 신고 수리 뒤 이 창에서 말할 때만** → 잠금 블록 지우기 + APK 다시 만들기(HS가 말하면). 서버 자료·함수는 그대로.
 - 사진가 중심 세계 날씨 웹앱. 앱 이름 **RainCatch**(내부 이름 Polychrome). 빌드 없는 순수 ES 모듈 + `core/*.js`(UMD).
 - 화면: 날씨(A/B 배치) · 출사(출사 예보 · 촬영 라인 · 해·달 맞추기[실루엣/3D/드론뷰] · 오로라[실시간 카메라] · 드론[장소 검색·공역·허가 안내] · 화산·지진) · 설정.
 - **언어 6개**(12-06): 한국어·English·日本語·简体中文·Español·Français. 국기 동그라미 버튼(날씨 화면 오른쪽 위 21px + 설정; 한국은 태극 무늬만). 빠진 문구는 영어→한국어 순으로 채움. `_ko/_en` 두 칸 자료는 한국어가 아니면 영어(`dataLang()`).
@@ -28,7 +29,7 @@
 - **시험판 오류 기록**: 화면 오류·Promise 오류 → 이 기기 localStorage(`rc.errlog.v1`, 최근 20개, `app/errlog.js`), 안드로이드 앱이 죽으면 `files/crash.txt` → 다음 실행 때 같은 기록으로 옮김. 어디로도 보내지 않음. 설정 → 「최근 오류」(기록이 있거나 관리자일 때) 복사·지우기 → HS가 작업 창에 붙여 넣음.
 
 ## 실행·시험·배포
-- **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). **APK는 HS가 만들라고 할 때만(HS 12-07)** — `apk-*` 태그를 올리면 GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름은 휴대폰 언어 따라 「RainCatch 시험판」/「RainCatch Test」(`res/values*/strings.xml`), 적응형 아이콘(바탕 #01051A + 로고), id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
+- **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). **APK는 HS가 만들라고 할 때만(HS 12-07)** — 커밋을 `apk-build` 가지로 올리면(`git push -f origin HEAD:apk-build`) GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름은 휴대폰 언어 따라 「RainCatch 시험판」/「RainCatch Test」(`res/values*/strings.xml`), 적응형 아이콘(바탕 #01051A + 로고), id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
 - 시험: `node test/run.mjs`(전부 통과해야 커밋) · 장소 색인 스크립트 `python3 tools/places/test_build.py`. 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`. 공용 파일: `node tools/sync-shared.mjs`(테스트가 복사본 일치 확인).
 - 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
 - 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.

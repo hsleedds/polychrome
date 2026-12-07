@@ -2,6 +2,14 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- HS 12-06 지시: 위치기반서비스 신고 수리 전까지 HS만 접근 — 그 밖에는 안내 한 장만. 다시 열기는 HS가 말할 때(이 블록을 지우면 됨, 백업 가지 backup-before-lock-20261207). -->
+<script>(function(){var OK="rc.gate.v1",H="b209b2965723e07af7500f4063166cee52db2a2167eb7af96b7f848580696957";var q=new URLSearchParams(location.search),k=q.get("key");
+var ok=false;try{ok=localStorage.getItem(OK)===H}catch(e){}
+if(ok&&!k)return;
+document.open();document.write('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RainCatch</title><body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:18px/1.6 system-ui,sans-serif;background:#0f1a33;color:#e8eefc"><p>준비 중입니다. 죄송합니다.</p></body>');document.close();
+if(k&&window.crypto&&crypto.subtle){crypto.subtle.digest("SHA-256",new TextEncoder().encode("raincatch-gate:"+k)).then(function(b){var x=Array.from(new Uint8Array(b)).map(function(v){return v.toString(16).padStart(2,"0")}).join("");
+if(x===H){try{localStorage.setItem(OK,H)}catch(e){}q.delete("key");var s=q.toString();location.replace(location.pathname+(s?"?"+s:"")+location.hash)}})}
+try{window.stop()}catch(e){}throw new Error("gate");})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>RainCatch</title>
 <meta name="description" content="RainCatch — 사진가를 위한 날씨: 기관별 비 예보, 오늘의 빛, 오로라 조건">

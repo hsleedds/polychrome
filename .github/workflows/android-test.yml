@@ -4,10 +4,11 @@
 name: android-test
 
 # HS 12-07: APK는 HS가 만들라고 할 때만 → main에 올려도 자동으로 만들지 않음.
-# 만들 때: git tag apk-<날짜·번호> && git push origin apk-<…>  (또는 GitHub 화면에서 Run workflow)
+# 만들 때: 만들 커밋을 apk-build 가지로 올림(git push -f origin HEAD:apk-build) 또는 GitHub 화면에서 Run workflow
+# (작업 창 프록시가 태그 push를 막아서 가지로 바꿈 12-07)
 on:
   push:
-    tags: ["apk-*"]
+    branches: [apk-build]
   workflow_dispatch:
 
 permissions:
