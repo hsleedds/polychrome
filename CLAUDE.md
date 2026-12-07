@@ -41,7 +41,8 @@
 4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin · quakes. `juso`(코드만): 도로명주소 API 승인키(검색 + 좌표제공 따로) 받으면 Secrets `JUSO_KEY`·`JUSO_COORD_KEY` → 배포(index.ts+shape.js+utmk.js) → 깃발 `juso` 켜기.
 5. **정확도 켜기(HS 필요)**: ① 공공데이터포털 「기상청_중기예보 조회서비스」 활용신청(KMA_KEY와 같은 키) ② ADMIN_TOKEN Secret + `private_config.cron_token` ③ HS 승인 뒤: `sql/03`·`04`·`08` 적용(08은 BEGIN…ROLLBACK 시험 먼저) → 함수 배포 `kma`(index.ts+kma-mid.js) · `collect`(index.ts+kma-mid.js+daily-agg.js) · `observe` · `score` → cron(sql/03 + 08의 `polychrome-collect-mid` 06:40·18:40 KST, `polychrome-fc-daily-clean`) → 중기 응답 확인 뒤 앱 스위치 `kma_mid` 켜기.
 6. 확인할 것: 기온 도시 코드 「확인 필요」 20곳(`TA_CITIES_UNVERIFIED`, 확인되면 기본 목록으로) · 단기 PCP 시간 해석(`KMA_PCP_HOUR_ENDING`, 첫 실측 비교).
-7. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
+7. ⏳ 지켜볼 것(HS 12-07 「굿」): Seoul World Model 2(KAIST·네이버, arXiv 2612.05086, 서울 지도 기반 가상 날씨 영상) — 코드 공개되면 ① 상업 이용 라이선스 ② GPU·건당 비용 ③ 서울 밖 지원 확인 → 「이 날씨에 이 장소는 이렇게 보여요」 미리 보기로 쓸지 HS에게 질문.
+8. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
 
 ## 주의할 점
 - `app/i18n/*.json` 새 키는 **ko·en에 먼저**, 다른 4개 언어도 같은 키로(검사기 통과).
