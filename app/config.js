@@ -44,6 +44,9 @@ export const DEFAULT_FLAGS = Object.freeze({
   // SPEC 12 — 기상청 중기예보(4~10일)를 「기상청 우선」·직접 설정에서 쓰기. 공공데이터포털 「기상청_중기예보 조회서비스」
   // 활용신청 승인 + kma 함수(mid 포함) 배포 뒤 true. 꺼져 있으면 「준비 중」, 4~10일은 Open-Meteo 자동.
   kma_mid: false,
+  // HS 12-08 — 기상특보 띠·태풍 카드(서버 함수 alerts, 라운드캐스트 공용). 기상청 발표 그대로 + 출처, 우리 판정 없음.
+  // alerts 함수 배포 + 공공데이터포털 「기상청_기상특보」·「기상청_태풍정보」 활용신청 승인 뒤 true.
+  alerts: false,
 });
 
 export const MAX_CITIES = 5;

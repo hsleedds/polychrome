@@ -698,3 +698,17 @@ ul.plain { margin: 0; padding-left: 18px; font-size: 14px; }
 .ad-body { display: grid; place-items: center; gap: 8px; min-height: 180px; text-align: center; color: var(--muted); }
 .ad-bar { height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; } .ad-bar i { display: block; height: 100%; width: 0; background: var(--rainbow); transition: width 1s linear; }
 .ad-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+
+/* 기상특보 띠·태풍 카드 (HS 12-08, 깃발 alerts) — 기상청 발표 그대로, 색은 단계만 구분 */
+.wx-alerts:empty { display: none; }
+.wx-alert { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 6px; width: 100%; text-align: left; border-radius: 12px; padding: 9px 12px; margin: 0 0 10px; font-size: 14px; color: var(--text);
+  background: color-mix(in srgb, var(--bad) 16%, var(--card)); border-left: 4px solid var(--bad); }
+.wx-alert.lv-warning { background: color-mix(in srgb, var(--verybad) 18%, var(--card)); border-left-color: var(--verybad); }
+.wx-alert.lv-pre { background: var(--rain-soft); border-left-color: var(--rain); }
+.wx-alert small { color: var(--muted); }
+.wx-alert-src { margin-left: auto; font-size: 11px; color: var(--muted); }
+.wx-typhoon { display: grid; gap: 2px; width: 100%; text-align: left; margin: 0 0 10px; }
+.wx-typhoon .wt-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.wt-track, .wx-alert-list { margin: 4px 0 10px; padding-left: 18px; }
+.wx-alert-list li { margin: 0 0 8px; }
+

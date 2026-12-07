@@ -1,0 +1,6 @@
+{"response":{"header":{"resultCode":"00","resultMsg":"NORMAL_SERVICE"},"body":{"dataType":"JSON","items":{"item":[
+{"typSeq":7,"typName":"시험","typEn":"TESTER","tmFc":202612080400,"tmSeq":3,"typTm":202612080300,"typLat":24.5,"typLon":128.0,"typLoc":"오키나와 남남동쪽 약 300 km 부근 해상","typDir":"NNW","typSp":20,"typPs":970,"typWs":35,"typ15":300,"rem":""},
+{"typSeq":7,"typName":"시험","typEn":"TESTER","tmFc":202612071600,"tmSeq":2,"typTm":202612071500,"typLat":22.0,"typLon":129.0,"typPs":980,"typWs":30,"typ15":250,"rem":""},
+{"typSeq":6,"typName":"옛태풍","typEn":"OLD","tmFc":202612061000,"tmSeq":9,"typTm":202612060900,"typLat":30.0,"typLon":140.0,"typPs":1000,"typWs":17,"rem":"온대저기압으로 변질"},
+{"typSeq":5,"typName":"끝난태풍","typEn":"DONE","tmFc":202612080100,"tmSeq":11,"typTm":202612080000,"typLat":35.0,"typLon":150.0,"typPs":1004,"typWs":15,"rem":"소멸"}
+]},"pageNo":1,"numOfRows":200,"totalCount":4}}}

@@ -1,0 +1,7 @@
+{"response":{"header":{"resultCode":"00","resultMsg":"NORMAL_SERVICE"},"body":{"dataType":"JSON","items":{"item":[
+{"typSeq":7,"tmFc":202612080400,"typTm":202612081500,"typLat":27.0,"typLon":127.5,"typPs":965,"typWs":37,"typ15":300,"rad":90},
+{"typSeq":7,"tmFc":202612080400,"typTm":202612090300,"typLat":30.0,"typLon":127.0,"typPs":970,"typWs":35,"typ15":280,"rad":140},
+{"typSeq":7,"tmFc":202612080400,"typTm":202612091500,"typLat":33.5,"typLon":127.5,"typPs":980,"typWs":30,"typ15":250,"rad":200},
+{"typSeq":7,"tmFc":202612080400,"typTm":202612100300,"typLat":37.0,"typLon":130.5,"typPs":990,"typWs":25,"typ15":200,"rad":260},
+{"typSeq":7,"tmFc":202612080400,"typTm":202612140300,"typLat":45.0,"typLon":145.0,"typPs":1000,"typWs":18,"rad":400}
+]},"pageNo":1,"numOfRows":100,"totalCount":5}}}

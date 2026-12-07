@@ -13,17 +13,22 @@ const USGS = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_week
 const USGS_DAY = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_day.geojson";
 // USGS Volcano Hazards Program HANS 공개 API (https://volcanoes.usgs.gov/hans-public/api/volcano/) — 공개, 지속 지원 보장 없음
 const USGS_VOLC = "https://volcanoes.usgs.gov/hans-public/api/volcano/getMonitoredVolcanoes";
-// TODO 확인: 기상청 지진정보 조회서비스 오퍼레이션/필드명(공개 문서에서 확인하지 못함 — 널리 쓰이는 이름으로 작성).
-//   getEqkMsg?fromTmFc=YYYYMMDD&toTmFc=YYYYMMDD → tmFc, tmEqk(YYYYMMDDHHmmss KST), lat, lon, loc, mt(규모), dep(깊이 km), fcTp, rem, img
-//   실패하면 조용히 USGS만 돌려준다.
+// 기상청_지진정보 조회서비스(HS 12-08 활용신청, KMA_KEY 와 같은 키). 확인 필요(첫 실제 응답과 대조):
+//   getEqkMsg?fromTmFc=YYYYMMDD&toTmFc=YYYYMMDD(최대 3일) → tmFc, tmSeq, tmEqk(YYYYMMDDHHmmss KST), lat, lon, loc, mt(규모), dep(깊이 km),
+//   inT(최대 진도), fcTp(통보 종류: 2 국외·3 국내·5 국내 재통보·11~14 조기경보/속보 등), rem(참고사항), img(그림 주소)
+//   실패하면 조용히 USGS만 돌려준다(sources.kma 에 사유: not_approved = 활용신청 승인 전).
 const KMA_EQK = "https://apis.data.go.kr/1360000/EqkInfoService/getEqkMsg";
 const TTL_MIN = 5;
 
-const ORIGINS = ["https://hsleedds.github.io"];
+// 라운드캐스트 모든 앱 공용(HS 12-08) — alerts·om 과 같은 주소 목록. 위치를 받지 않는 함수라 좌표 뭉개기는 필요 없음.
+const ORIGINS = [
+  "https://hsleedds.github.io", "https://raw.githack.com", "https://appassets.androidplatform.net",
+  "https://roundcast.kr", "https://www.roundcast.kr",
+];
+const originOk = (o: string | null) => !!o && (ORIGINS.includes(o) || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) || /^https:\/\/([a-z0-9-]+\.)?(raincatch|roundcast)\.[a-z.]+$/.test(o));
 function cors(origin: string | null) {
-  const ok = origin && (ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin));
   return {
-    "Access-Control-Allow-Origin": ok ? origin! : ORIGINS[0],
+    "Access-Control-Allow-Origin": originOk(origin) ? origin! : ORIGINS[0],
     "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
     "Access-Control-Allow-Methods": "GET, OPTIONS",
     "Vary": "Origin",
@@ -45,7 +50,7 @@ async function rateOk(req: Request, name: string, perIpHour: number, perDay: num
   } catch { return true; }
 }
 
-type Quake = { id?: string; source: "usgs" | "kma"; time: string; lat: number | null; lon: number | null; depthKm: number | null; mag: number | null; place: string | null; url: string | null; tsunami: boolean | null; note?: string | null };
+type Quake = { id?: string; source: "usgs" | "kma"; time: string; lat: number | null; lon: number | null; depthKm: number | null; mag: number | null; place: string | null; url: string | null; tsunami: boolean | null; note?: string | null; intensity?: string | null };
 const n = (x: unknown) => (x == null || x === "" ? null : (isFinite(+(x as number)) ? +(x as number) : null));
 
 async function usgsFeed(url: string): Promise<Quake[]> {
@@ -75,9 +80,11 @@ async function kma(key: string): Promise<Quake[]> {
   const d = (ms: number) => new Date(Date.now() + 9 * 3600e3 - ms).toISOString().slice(0, 10).replace(/-/g, "");
   const u = `${KMA_EQK}?serviceKey=${encodeURIComponent(key)}&pageNo=1&numOfRows=100&dataType=JSON&fromTmFc=${d(3 * 86400e3)}&toTmFc=${d(0)}`;
   const r = await fetch(u, { signal: AbortSignal.timeout(8000) });
-  const t = await r.text(); let j: any; try { j = JSON.parse(t); } catch { throw new Error("kma_non_json"); }
+  const t = await r.text(); let j: any;
+  try { j = JSON.parse(t); } catch { throw new Error(/SERVICE_KEY|NOT_REGISTERED|ACCESS_DENIED|등록되지 않은/i.test(t) ? "not_approved" : "kma_non_json"); }
   const code = j?.response?.header?.resultCode;
   if (code === "03") return []; // 자료 없음(NODATA)
+  if (code === "20" || code === "30" || code === "31" || code === "32") throw new Error("not_approved");
   if (code !== "00") throw new Error("kma_" + (code || "err"));
   const it = j.response.body?.items?.item; const arr: any[] = Array.isArray(it) ? it : it ? [it] : [];
   const best = new Map<string, any>(); // 같은 지진의 재통보는 최신 발표만
@@ -87,6 +94,7 @@ async function kma(key: string): Promise<Quake[]> {
     return {
       id: `kma:${x.tmEqk}:${x.loc}`, source: "kma" as const, time: iso ? new Date(iso).toISOString() : "", lat: n(x.lat), lon: n(x.lon), depthKm: n(x.dep), mag: n(x.mt),
       place: x.loc ?? null, url: x.img ?? null, tsunami: null, note: x.rem ?? null, // 해일 여부는 rem(참고사항) 원문 확인
+      intensity: x.inT ?? null, // 최대 진도(기상청 원문, 예: "Ⅲ") — 확인 필요
     };
   }).filter((q) => q.time);
 }

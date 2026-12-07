@@ -1,0 +1,8 @@
+{"response":{"header":{"resultCode":"00","resultMsg":"NORMAL_SERVICE"},"body":{"dataType":"JSON","items":{"item":[
+{"regId":"11B10101","tmSt":"200001010000","tmEd":"210012310000","regSp":"C","regName":"서울","regEn":"Seoul"},
+{"regId":"11B20201","tmSt":"200001010000","tmEd":"210012310000","regSp":"C","regName":"인천","regEn":"Incheon"},
+{"regId":"11D20401","tmSt":"200001010000","tmEd":"210012310000","regSp":"C","regName":"속초","regEn":"Sokcho"},
+{"regId":"11D20402","tmSt":"200001010000","tmEd":"210012310000","regSp":"C","regName":"원주","regEn":"Wonju"},
+{"regId":"11D10401","tmSt":"200001010000","tmEd":"201912310000","regSp":"C","regName":"원주","regEn":"Wonju(old)"},
+{"regId":"11B00000","tmSt":"200001010000","tmEd":"210012310000","regSp":"A","regName":"서울.인천.경기도","regEn":"Seoul,Incheon,Gyeonggi"}
+]},"pageNo":1,"numOfRows":1000,"totalCount":6}}}

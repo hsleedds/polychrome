@@ -12,6 +12,7 @@ const fns = join(root, "server/functions");
 export const MAP = Object.freeze({
   kma: ["kma-mid.js"],
   collect: ["kma-mid.js", "daily-agg.js"],
+  alerts: ["kma-alerts.js", "kma-mid.js", "kma-zones-data.js"], // HS 12-08 기상특보·태풍 (kma-zones-data.js 는 tools/fetch-kma-zones.mjs 가 만듦)
 });
 const HEAD = (f) => `// ⚠ 복사본 — 원본: server/functions/_shared/${f} (고친 뒤 node tools/sync-shared.mjs)\n`;
 

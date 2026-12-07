@@ -1,7 +1,7 @@
 # RainCatch 핸드오프 (저장소 hsleedds/polychrome)
 
 > 작업 시작 전에 이 파일을 먼저 읽고, 작업이 끝나거나 중요한 결정을 내리면 갱신한다. 1~2쪽 이내.
-> 마지막 갱신: 2026-12-07 (RainCatch 창 · 장소 검색 OSM 색인 · 중기예보·리드별 정확도)
+> 마지막 갱신: 2026-12-08 (기상특보·태풍 alerts 함수 · 중기 코드 확인 도구 · quakes 공용 주소)
 
 ## 현재 상태
 - **🔒 잠금 중(HS 12-06 지시, 12-07 20:05 적용)**: 위치기반서비스사업 신고 수리 전까지 HS만 접근. `index.html` 맨 위 잠금 블록 → 다른 사람에게는 「준비 중입니다. 죄송합니다.」 한 장만. HS는 열쇠 링크(`?key=…`, 열쇠는 HS가 채팅으로 받음, 저장소·허브에 적지 않음 — 해시만 코드에) 한 번 열면 그 기기에서 계속 열림. 시험판 APK 릴리스 내림. 백업 = 가지 `backup-before-lock-20261207`. **다시 열기는 HS가 신고 수리 뒤 이 창에서 말할 때만** → 잠금 블록 지우기 + APK 다시 만들기(HS가 말하면). 서버 자료·함수는 그대로.
@@ -12,6 +12,8 @@
 - 서버(Supabase **polychrome**, 서울): `golfwx` 가동(12-05, Roundcast·ShotLab용 골프장 날씨) · `om` 가동(12-07 HS 「배포해」, Open-Meteo 공용 캐시 — 같은 5 km 칸 두 번째 요청 HIT 확인, 지금은 무료 API라 상용 키 전까지 깃발 `om_proxy` 끔, 시험은 주소에 `?om=1`). 12-07 발견·수정: service_role에 서버 전용 표 권한이 없어 golfwx 캐시·호출 제한이 그동안 동작 안 했음 → `sql/07` 권한 추가. 안드로이드 앱 주소(`https://appassets.androidplatform.net`)는 om만 허용 — 다른 함수 배포 때 ORIGINS에 추가. 그 밖의 함수(air·collect·observe·score·aurora·admin·quakes·places)는 아직 배포 전.
 
 - **정확도 수집·채점(12-07, 코드만·배포 전)**: 기상청 중기예보(`kma` 응답 `mid`, `collect?job=mid`) · Open-Meteo/MET 10일 수집(시간별은 72시간까지 `fc_snapshot`, 0~10일은 날 단위 `fc_daily`) · `sql/08`(1시간·1일 단위 채점, 날 칸 오전·오후·하루, 최고·최저 오차, 5묶음 가중치, 화면용 `accuracy_tier`) · 관리자 적중률 화면 5묶음 카드 · 앱 스위치 `kma_mid`(기본 off) 켜면 「기상청 우선」 4~10일 = 기상청 중기. 순수 로직 원본 `server/functions/_shared/`(kma-mid.js·daily-agg.js) → 함수 폴더 복사본.
+
+- **기상특보·태풍(12-08, 코드만·배포 전)**: 공용 함수 `alerts`(기상특보 getPwnStatus 현황 + 태풍 getTyphoonInfo/getTyphoonFcst, fn_cache 10분, 모든 앱 ORIGINS, hit_rate). 지점 → 가장 가까운 시·군·구(`data/kma-zones.json` ← `app/data/regions-kr.js`, API에 구역 경계가 없어 **이름으로 짝**: 구역이면 `area`, 같은 시·도 일부면 `province`). 태풍은 기상청 예상 진로 중심과의 가장 가까운 거리·시각(5일). 앱: 깃발 `alerts`(기본 off) → 메인 카드 위 특보 띠 + 500 km 안 태풍 카드, 탭 → 자세히(`app/alerts.js`·`app/ui/alerts.js`). 계약 = `docs/SHARED-WEATHER.md`. 응답 필드 이름은 문서 기준 「확인 필요」(첫 실제 응답과 대조). `quakes`: 모든 앱 주소 허용 + 활용신청 전 `not_approved` 표시.
 
 ## 확정 결정과 이유
 - **⭐ 이 날씨 서버는 라운드캐스트 모든 앱의 공용(HS 12-08, 잊지 말 것)**: Supabase polychrome의 날씨 자료·함수(kma·om·golfwx·air·중기·정확도 등)는 RainCatch(사진가)만이 아니라 골프 앱(Roundcast·Control·캐디·코치)과 앞으로의 모든 앱이 함께 씀. → 함수·자료 형식은 특정 앱 화면에 묶지 말고 공용으로, 다른 앱 주소(ORIGINS)·호출 제한·비용 장치·위치 원칙(5 km)도 공용 기준으로. 활용신청·키 설명도 「라운드캐스트 앱들의 날씨」로.
@@ -40,21 +42,23 @@
 1. 앱 설치 아이콘(manifest)·스토어용 크기는 출시 때.
 2. 대화창 흐림(14px) 결정 · Open-Meteo 상용 구독(출시 전 필수).
 3. 키 받으면: VWorld(배경지도·공역) · GIS건물통합정보 · API허브(과거 예보로 정확도 학습). 지도 바탕 만들기(브이월드 + Protomaps).
-4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin · quakes. `juso`(코드만): 도로명주소 API 승인키(검색 + 좌표제공 따로) 받으면 Secrets `JUSO_KEY`·`JUSO_COORD_KEY` → 배포(index.ts+shape.js+utmk.js) → 깃발 `juso` 켜기.
-5. **정확도 켜기(HS 필요)**: ① 공공데이터포털 「기상청_중기예보 조회서비스」 활용신청(KMA_KEY와 같은 키) ② ADMIN_TOKEN Secret + `private_config.cron_token` ③ HS 승인 뒤: `sql/03`·`04`·`08` 적용(08은 BEGIN…ROLLBACK 시험 먼저) → 함수 배포 `kma`(index.ts+kma-mid.js) · `collect`(index.ts+kma-mid.js+daily-agg.js) · `observe` · `score` → cron(sql/03 + 08의 `polychrome-collect-mid` 06:40·18:40 KST, `polychrome-fc-daily-clean`) → 중기 응답 확인 뒤 앱 스위치 `kma_mid` 켜기.
-6. 확인할 것: 기온 도시 코드 「확인 필요」 20곳(`TA_CITIES_UNVERIFIED`, 확인되면 기본 목록으로) · 단기 PCP 시간 해석(`KMA_PCP_HOUR_ENDING`, 첫 실측 비교).
-7. ⏳ 지켜볼 것(HS 12-07 「굿」): Seoul World Model 2(KAIST·네이버, arXiv 2612.05086, 서울 지도 기반 가상 날씨 영상) — 코드 공개되면 ① 상업 이용 라이선스 ② GPU·건당 비용 ③ 서울 밖 지원 확인 → 「이 날씨에 이 장소는 이렇게 보여요」 미리 보기로 쓸지 HS에게 질문.
-8. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
+4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin. `juso`(코드만): 도로명주소 API 승인키(검색 + 좌표제공 따로) 받으면 Secrets `JUSO_KEY`·`JUSO_COORD_KEY` → 배포(index.ts+shape.js+utmk.js) → 깃발 `juso` 켜기.
+5. **특보·태풍·지진 켜기(HS 승인 필요)**: 공공데이터포털 기상특보·태풍정보·예보구역정보·지진정보 승인 확인 → 배포 `alerts`(index.ts + kma-alerts.js + kma-mid.js + kma-zones-data.js) · `quakes`(index.ts) → `…/alerts?lat=37.55&lon=127.00` 응답에서 필드 이름 대조(t6 글 모양·태풍 필드, 다르면 `_shared/kma-alerts.js`만 고치고 `node tools/sync-shared.mjs`) → 깃발 `alerts`·`quakes` 켜기.
+6. **중기 기온 도시 코드 확인**(키가 있는 곳에서): `ALERTS_URL=…/functions/v1/alerts ADMIN_TOKEN=… node tools/verify-mid-codes.mjs`(alerts 배포 뒤 `?job=verify`) 또는 `KMA_KEY=… node tools/verify-mid-codes.mjs`. 맞은 「확인 필요」 도시는 `TA_CITIES`로 옮기기. 같은 방법으로 `node tools/fetch-kma-zones.mjs` → `data/kma-zones.json`에 예보구역 목록 저장(서울 권역 `SEOUL_GWON`은 2026-06 특보구역 세분화 뒤 확인 필요).
+7. **정확도 켜기(HS 필요)**: ① 공공데이터포털 「기상청_중기예보 조회서비스」 활용신청(KMA_KEY와 같은 키) ② ADMIN_TOKEN Secret + `private_config.cron_token` ③ HS 승인 뒤: `sql/03`·`04`·`08` 적용(08은 BEGIN…ROLLBACK 시험 먼저) → 함수 배포 `kma`(index.ts+kma-mid.js) · `collect`(index.ts+kma-mid.js+daily-agg.js) · `observe` · `score` → cron(sql/03 + 08의 `polychrome-collect-mid` 06:40·18:40 KST, `polychrome-fc-daily-clean`) → 중기 응답 확인 뒤 앱 스위치 `kma_mid` 켜기.
+8. 확인할 것: 단기 PCP 시간 해석(`KMA_PCP_HOUR_ENDING`, 첫 실측 비교).
+9. ⏳ 지켜볼 것(HS 12-07 「굿」): Seoul World Model 2(KAIST·네이버, arXiv 2612.05086, 서울 지도 기반 가상 날씨 영상) — 코드 공개되면 ① 상업 이용 라이선스 ② GPU·건당 비용 ③ 서울 밖 지원 확인 → 「이 날씨에 이 장소는 이렇게 보여요」 미리 보기로 쓸지 HS에게 질문.
+10. 일본어·중국어 등 지역 이름은 지금 영어 — 필요하면 지오코딩 언어 추가.
 
 ## 주의할 점
 - `app/i18n/*.json` 새 키는 **ko·en에 먼저**, 다른 4개 언어도 같은 키로(검사기 통과).
 - OSM 타일은 개발용 정책 — 출시 전 브이월드/Protomaps로. 색인 조각 규칙을 바꾸면 `tools/places/build_index.py`·`app/places-index.js`·`test/fixtures/places-keys.json` 셋을 같이.
-- `server/functions/kma|collect/kma-mid.js`·`daily-agg.js`는 복사본 — `_shared/` 원본만 고치고 `node tools/sync-shared.mjs`.
+- `server/functions/kma|collect|alerts/kma-*.js`·`daily-agg.js`는 복사본 — `_shared/` 원본만 고치고 `node tools/sync-shared.mjs`. `kma-zones-data.js`는 `node tools/fetch-kma-zones.mjs`가 `data/kma-zones.json`에서 만듦.
 - 드론 규정·허가 안내(`data/drone/*.json`)는 확인 날짜를 꼭 갱신.
 - 비밀 키·개인 위치를 저장소·허브에 적지 않는다.
 
 ## 연동
-- **Roundcast**: `golfwx` 함수로 골프장 날씨 제공(docs/GOLFWX.md). 연락은 메모 허브(hsleedds/hs-memo-hub) `받은편지/raincatch.md`, 하루 2번 확인(짧은 간격 규칙 CLAUDE.md 참고).
+- **Roundcast**: `golfwx` 함수로 골프장 날씨 제공(docs/GOLFWX.md). 다른 앱도 쓰는 `alerts`·`quakes` 계약 = docs/SHARED-WEATHER.md. 연락은 메모 허브(hsleedds/hs-memo-hub) `받은편지/raincatch.md`, 하루 2번 확인(짧은 간격 규칙 CLAUDE.md 참고).
 
 ## 아이폰 대응
 - 사파리 기준 확인 항목: `-webkit-backdrop-filter`, `env(safe-area-inset-*)`, 유튜브 `playsinline`, 날짜 입력, 국기는 SVG(이모지 아님 → 기기 무관). 실기기 확인은 HS 아이폰 프로 도착 후.

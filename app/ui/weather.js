@@ -7,6 +7,8 @@ import { buildVM, summaryText, condText, sunsetGlow, nightCloud, isDayAt, primar
 import { temp, precip, hourLabel, dayLabel, relTime, clockAt, dateToLocal, addDays, ymdOf, pct, nowIndex } from "../format.js";
 import { iconKey, isWet, riseSet, twilight, moonPos, moonPhaseName, hasSky, localNow } from "../core.js";
 import { MAX_CITIES } from "../config.js";
+import { getAlerts } from "../alerts.js";
+import { alertsSlot, fillAlertSlots } from "./alerts.js";
 
 /* ================= 조각들 ================= */
 /** 지금 시간의 출처 키 (SPEC 12 이어 붙인 예보면 hourly.src, 아니면 null) */
@@ -203,6 +205,8 @@ async function loadCity(city, { force = false, onUpdate } = {}) {
   const air = await Promise.race([getAir(city), new Promise((r) => setTimeout(() => r(null), 2500))]);
   const vm = buildVM(city, res, air, peekModels(city));
   onUpdate?.(vm);
+  // 기상특보·태풍(깃발 alerts, 기본 꺼짐) — 받으면 그 도시 자리만 채움
+  if (flag("alerts")) getAlerts(city).then(() => fillAlertSlots(city)).catch(() => { /* 조용히 숨김 */ });
   // 공기질이 늦게 오면 한 번 더
   if (!air) getAir(city).then((a) => { if (a) onUpdate?.(buildVM(city, res, a, peekModels(city))); });
   return vm;
@@ -219,7 +223,7 @@ export function renderWeather(root, ctx) {
 }
 
 function pageBody(vm, units) {
-  return mainCardHTML(vm, units) + dailyHTML(vm, units, vm.city.id) + adaptiveHTML(vm, units) + asPublishedNote();
+  return alertsSlot(vm.city, units) + mainCardHTML(vm, units) + dailyHTML(vm, units, vm.city.id) + adaptiveHTML(vm, units) + asPublishedNote();
 }
 
 function renderB(root, ctx) {
@@ -349,7 +353,7 @@ function renderA(root, ctx) {
     <div class="a-extra"></div>
     <p class="muted tiny center">${esc(t("layoutA.hint"))}</p></div>`;
   const mainEl = root.querySelector(".a-main"), extra = root.querySelector(".a-extra"), src = root.querySelector(".ph-src");
-  const upd = (vm) => { mainEl.innerHTML = mainCardHTML(vm, units); extra.innerHTML = adaptiveHTML(vm, units) + asPublishedNote(); src.innerHTML = staleBadge(vm.res); };
+  const upd = (vm) => { mainEl.innerHTML = alertsSlot(vm.city, units) + mainCardHTML(vm, units); extra.innerHTML = adaptiveHTML(vm, units) + asPublishedNote(); src.innerHTML = staleBadge(vm.res); };
   loadCity(main, { onUpdate: upd }).then((vm) => loadModels(main, vm.res, vm.air, upd)).catch(() => { mainEl.innerHTML = errorBox(main.id); });
   for (const c of others) {
     const cell = root.querySelector(`.cell[data-id="${CSS.escape(c.id)}"] .cell-body`);
