@@ -9,6 +9,7 @@ import { clockAt, dayLabel, monthDay, temp, wind, dist, pct, dateToLocal } from 
 import { milkyWayCard, mistCard, rainbowCard, visibilityCard, glowCard, meteorCard, shootDays } from "../shootcast-calc.js";
 import { MODELS } from "../sources.js";
 import { asPublishedNote } from "./weather.js";
+import { mountRoadCard } from "./roadwx.js";
 
 let pickCity = null, pickDay = 0; // 화면을 다시 열어도 고른 값 유지 (세션 동안)
 
@@ -155,8 +156,11 @@ export function renderShootcast(root, ctx) {
   const dayBtns = `<div class="seg sf-days" role="group" aria-label="${esc(t("sf.pickDay"))}">${days.map((d, k) => `<button type="button" data-day="${k}" class="${k === di ? "on" : ""}" aria-pressed="${k === di}"><b>${esc(dayLabel(d, days[0], lang()))}</b><small>${esc(monthDay(d, lang()))}</small></button>`).join("")}</div>`;
   root.innerHTML = head + `<div class="pad sf">${cityBtns}${dayBtns}
     <p class="muted tiny sf-tz">${esc(t("sf.tzNote", { city: cityName(c), tz: c.tz }))}</p>
+    <section class="card sf-card sf-road" hidden></section>
     <div class="sf-body"></div>${asPublishedNote()}</div>`;
   const body = root.querySelector(".sf-body");
+  // HS 12-08 — 가는 길 도로 상태(기상청 CCTV, 지금 값이라 오늘만). 깃발 roadwx 꺼짐·한국 밖이면 숨김
+  mountRoadCard(di === 0 ? root.querySelector(".sf-road") : null, di === 0 ? { lat: c.lat, lon: c.lon, name: cityName(c) } : null, ctx);
   root.querySelector(".sf").addEventListener("click", (e) => {
     const b = e.target.closest("[data-city],[data-day]");
     if (!b) return;

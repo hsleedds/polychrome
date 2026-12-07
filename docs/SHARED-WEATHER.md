@@ -44,3 +44,54 @@
 
 ## quakes — 지진(기상청 + USGS)
 `GET …/quakes[?minmag=5]` → `{ok, items:[{id, source:'kma'|'usgs', time, lat, lon, depthKm, mag, place, url, tsunami, note, intensity}], volc, sources, fetchedAt, attribution}`. 위치를 받지 않음. 캐시 5분.
+
+## roadwx — 도로 날씨(기상청 CCTV 기반 도로날씨정보) (12-08, 배포 전)
+고속도로 CCTV 영상을 기상청이 판독한 날씨(맑음·안개·비·눈 + 세기 약·중·강). 쓰임: 골프 앱 「골프장 가는 길 눈·안개」, 여행 앱 「이동길」, RainCatch 출사·드론 「가는 길 도로 상태」.
+- `GET …/roadwx?lat=37.55&lon=127.00[&radius_km=20]` — 가까운 CCTV(반경 기본 20, 최대 50 km, 최대 12곳, 가까운 순)
+- `GET …/roadwx?from=37.45,127.05&to=37.75,128.90` — 가는 길: 출발→도착 **직선** 양옆 3 km 안 지점, 출발→도착 순(최대 30곳, 눈·안개 등 위험 판독 지점은 모두 남김). 직선 거리 700 km까지. 실제 도로가 굽은 곳은 빠질 수 있음(근사).
+- `GET …/roadwx?link=<표준노드링크ID>` — 링크 하나(공공데이터포털 길만, 경로 확인 필요)
+
+```jsonc
+{
+  "ok": true, "mode": "route",                          // point | route
+  "source": "kma-cctv-roadwx", "source_ko": "기상청 CCTV 도로날씨", "via": "hub",   // hub = 기상청 API허브, datagokr = 공공데이터포털
+  "from": {"lat":37.45,"lon":127.05}, "to": {…}, "route_km": 165, "buffer_km": 3,   // point 모드면 center·radius_km
+  "points": [
+    { "id": "0500C00003", "name": "영동선 대관령", "road": null, "lat": 37.72, "lon": 128.74,
+      "along_km": 150.2, "off_km": 1.1,                 // route 모드 · point 모드면 dist_km
+      "time": "2026-12-08T14:20+09:00", "age_min": 10,
+      "wx": { "kind": "snow", "level": 2, "code": "32", "text": null },   // kind: clear·fog·rain·snow·ice·other, level 1~3(약·중·강)
+      "surface": null,                                  // 노면 상태 — 이 자료에 없음(「결빙」 글자가 올 때만 "ice")
+      "hazard": "snow" }                                // fog·rain·snow·ice 이면 그 값, 아니면 null (기상청 판독 그대로, 우리 판정 아님)
+  ],
+  "hazards": ["0500C00003"],                            // 결빙 > 눈 > 안개 > 비, 같은 종류는 센 것 먼저
+  "note": "…노면 결빙 여부는 이 자료에 없음 — 야간에는 판독 정확도가 낮음."
+}
+```
+- 승인 전·키 없음: `{ok:false, points:null, error:'not_approved'|'not_configured'|'no_station_list'}` (HTTP 200) → 앱은 조용히 숨김.
+- **결빙 주의**: 이 서비스는 노면 상태(건조·젖음·결빙)를 주지 않는다. 기온으로 결빙을 짐작해 띄우지 말 것(판정 금지). 노면 상태는 기상청 API허브 「도로기상 관측」 쪽 자료 — 나중에 따로.
+- 화면 권장: 눈·결빙·안개는 맨 위에 크게, 시각(`time`)과 출처 「기상청 CCTV 도로날씨」 함께. 밤 값은 정확도 낮음 안내.
+- 자료 길: 비밀값 `KMA_HUB_KEY`(API허브 `cctv_ana_info.php`, 한 번에 전체 + 위경도)가 있으면 그것, 없으면 `KMA_KEY`(공공데이터포털 `RoadWthrInfoService/getCctvStnRoadWthr`, CCTV 하나씩 — 지점 목록 `data/road-cctv.json` 필요, 지금 비어 있음). 캐시 10분.
+- 원본 로직: `server/functions/_shared/roadwx-core.js`·`geo.js`·`dgk.js`(테스트 `test/roadwx.test.mjs`).
+
+## obsnow — 지금 관측(기상청 ASOS) (12-08, 배포 전)
+가까운 기상청 지상관측소(ASOS)의 가장 최근 정시 관측값 그대로. 예보가 아니라 실제 측정값 — 「예보 ○° / 지금 관측 ○°」 비교 줄에 씀(골프장·여행지 「지금 실제 날씨」).
+- `GET …/obsnow?lat=37.55&lon=127.00[&n=1]` — 가까운 관측소 n곳(1~3, 반경 80 km). 한국 밖이면 `error:'no_station_near'`.
+
+```jsonc
+{
+  "ok": true, "source": "kma-asos", "source_ko": "기상청 지상관측(ASOS)", "via": "hub",
+  "stations": [
+    { "stn": 108, "name_ko": "서울", "name_en": "Seoul", "dist_km": 2.4,
+      "time": "2026-12-08T14:00+09:00", "age_min": 30,
+      "t": -9.0, "rn": null, "ws": 3.1, "wd": 27, "rh": 61, "vis_m": 15000, "cloud": 8,
+      "snow_cm": 3.5, "new_snow_3h_cm": 0.4 }            // 없는 값은 null. rn = 1시간 강수(mm)
+  ],
+  "lag_note": "정시 관측값 — 보통 정시 뒤 수십 분 안에 올라옴. 이 값은 30분 전 관측.",
+  "units": { "t": "°C", "rn": "mm/1h", "ws": "m/s", "wd": "deg", "rh": "%", "vis_m": "m", "cloud": "0-10", "snow_cm": "cm" }
+}
+```
+- **늦음 주의**: 공공데이터포털 ASOS 시간자료(`KMA_KEY` 길)는 보통 **전날까지만** 준다 → `age_min`이 하루 넘게 나올 수 있다. 「지금」으로 보여 줄 때는 `age_min ≤ 180`만 쓸 것(RainCatch 기준). 실시간은 `KMA_HUB_KEY`(API허브 `kma_sfctm2.php`) 길.
+- `wd`: 공공데이터포털 길은 도(°), API허브 길은 단위 확인 필요(16방위·36방위일 수 있음) — 확인 전에는 화면에 쓰지 말 것.
+- 승인 전: `{ok:false, stations:null, error:'not_approved'}` (HTTP 200). 캐시 10분.
+- 원본 로직: `server/functions/_shared/obsnow-core.js`·`asos-stations.js`(= `data/asos-stations.json`, 33곳).

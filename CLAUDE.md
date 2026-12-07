@@ -1,7 +1,7 @@
 # RainCatch 핸드오프 (저장소 hsleedds/polychrome)
 
 > 작업 시작 전에 이 파일을 먼저 읽고, 작업이 끝나거나 중요한 결정을 내리면 갱신한다. 1~2쪽 이내.
-> 마지막 갱신: 2026-12-08 (기상특보·태풍 alerts 함수 · 중기 코드 확인 도구 · quakes 공용 주소)
+> 마지막 갱신: 2026-12-08 (기상특보·태풍 alerts 함수 · 중기 코드 확인 도구 · quakes 공용 주소 · roadwx 도로날씨·obsnow 지금 관측)
 
 ## 현재 상태
 - **🔒 잠금 중(HS 12-06 지시, 12-07 20:05 적용)**: 위치기반서비스사업 신고 수리 전까지 HS만 접근. `index.html` 맨 위 잠금 블록 → 다른 사람에게는 「준비 중입니다. 죄송합니다.」 한 장만. HS는 열쇠 링크(`?key=…`, 열쇠는 HS가 채팅으로 받음, 저장소·허브에 적지 않음 — 해시만 코드에) 한 번 열면 그 기기에서 계속 열림. 시험판 APK 릴리스 내림. 백업 = 가지 `backup-before-lock-20261207`. **다시 열기는 HS가 신고 수리 뒤 이 창에서 말할 때만** → 잠금 블록 지우기 + APK 다시 만들기(HS가 말하면). 서버 자료·함수는 그대로.
@@ -14,6 +14,7 @@
 - **정확도 수집·채점(12-07, 코드만·배포 전)**: 기상청 중기예보(`kma` 응답 `mid`, `collect?job=mid`) · Open-Meteo/MET 10일 수집(시간별은 72시간까지 `fc_snapshot`, 0~10일은 날 단위 `fc_daily`) · `sql/08`(1시간·1일 단위 채점, 날 칸 오전·오후·하루, 최고·최저 오차, 5묶음 가중치, 화면용 `accuracy_tier`) · 관리자 적중률 화면 5묶음 카드 · 앱 스위치 `kma_mid`(기본 off) 켜면 「기상청 우선」 4~10일 = 기상청 중기. 순수 로직 원본 `server/functions/_shared/`(kma-mid.js·daily-agg.js) → 함수 폴더 복사본.
 
 - **기상특보·태풍(12-08, 코드만·배포 전)**: 공용 함수 `alerts`(기상특보 getPwnStatus 현황 + 태풍 getTyphoonInfo/getTyphoonFcst, fn_cache 10분, 모든 앱 ORIGINS, hit_rate). 지점 → 가장 가까운 시·군·구(`data/kma-zones.json` ← `app/data/regions-kr.js`, API에 구역 경계가 없어 **이름으로 짝**: 구역이면 `area`, 같은 시·도 일부면 `province`). 태풍은 기상청 예상 진로 중심과의 가장 가까운 거리·시각(5일). 앱: 깃발 `alerts`(기본 off) → 메인 카드 위 특보 띠 + 500 km 안 태풍 카드, 탭 → 자세히(`app/alerts.js`·`app/ui/alerts.js`). 계약 = `docs/SHARED-WEATHER.md`. 응답 필드 이름은 문서 기준 「확인 필요」(첫 실제 응답과 대조). `quakes`: 모든 앱 주소 허용 + 활용신청 전 `not_approved` 표시.
+- **도로날씨·지금 관측(12-08, 코드만·배포 전)**: 공용 함수 `roadwx`(기상청 CCTV 도로날씨 — 눈·안개·비 판독, **노면 결빙 자료는 없음**; 지점 `?lat&lon&radius_km` / 가는 길 `?from=&to=` 직선 3 km 안) · `obsnow`(가까운 ASOS 관측소 정시 값). 둘 다 API허브 키 `KMA_HUB_KEY`가 있으면 그 길(전체 한 번에·실시간), 없으면 `KMA_KEY` 공공데이터포털 길(roadwx는 CCTV 목록 `data/road-cctv.json` 필요 — 지금 비어 있음, obsnow는 **전날까지만** 제공이라 앱은 3시간 넘은 관측을 숨김). 앱: 깃발 `obsnow`(메인 카드 「지금 관측」 줄 + 같은 시각 예보) · `roadwx`(출사 예보 오늘·드론 「가는 길 도로 상태」 카드, 내 위치는 관리자/`gps_public`일 때 버튼으로만) 기본 off. 계약 = `docs/SHARED-WEATHER.md`.
 
 ## 확정 결정과 이유
 - **⭐ 이 날씨 서버는 라운드캐스트 모든 앱의 공용(HS 12-08, 잊지 말 것)**: Supabase polychrome의 날씨 자료·함수(kma·om·golfwx·air·중기·정확도 등)는 RainCatch(사진가)만이 아니라 골프 앱(Roundcast·Control·캐디·코치)과 앞으로의 모든 앱이 함께 씀. → 함수·자료 형식은 특정 앱 화면에 묶지 말고 공용으로, 다른 앱 주소(ORIGINS)·호출 제한·비용 장치·위치 원칙(5 km)도 공용 기준으로. 활용신청·키 설명도 「라운드캐스트 앱들의 날씨」로.
@@ -44,6 +45,7 @@
 3. 키 받으면: VWorld(배경지도·공역) · GIS건물통합정보 · API허브(과거 예보로 정확도 학습). 지도 바탕 만들기(브이월드 + Protomaps).
 4. Open-Meteo 상용 키(OPEN_METEO_KEY) 넣으면 깃발 `om_proxy` 켜기. 남은 서버 함수 배포(HS 승인): air · collect · observe · score · aurora · admin. `juso`(코드만): 도로명주소 API 승인키(검색 + 좌표제공 따로) 받으면 Secrets `JUSO_KEY`·`JUSO_COORD_KEY` → 배포(index.ts+shape.js+utmk.js) → 깃발 `juso` 켜기.
 5. **특보·태풍·지진 켜기(HS 승인 필요)**: 공공데이터포털 기상특보·태풍정보·예보구역정보·지진정보 승인 확인 → 배포 `alerts`(index.ts + kma-alerts.js + kma-mid.js + kma-zones-data.js) · `quakes`(index.ts) → `…/alerts?lat=37.55&lon=127.00` 응답에서 필드 이름 대조(t6 글 모양·태풍 필드, 다르면 `_shared/kma-alerts.js`만 고치고 `node tools/sync-shared.mjs`) → 깃발 `alerts`·`quakes` 켜기.
+5-1. **도로날씨·지금 관측 켜기(HS 승인 필요)**: 공공데이터포털 「CCTV 기반 도로날씨정보」·「지상(종관, ASOS) 시간자료」 승인 확인(가능하면 API허브 키도 → Secret `KMA_HUB_KEY`) → 배포 `roadwx`(index.ts + roadwx-core.js + geo.js + dgk.js + stations.js) · `obsnow`(index.ts + obsnow-core.js + geo.js + dgk.js + asos-stations.js) → 첫 응답으로 칸 이름 대조(「확인 필요」: weatherNm 글자·코드 칸, sfctm2 칸 순서·WD 단위, ASOS 오늘 자료 여부) → 깃발 `roadwx`·`obsnow` 켜기. API허브 키가 없으면 roadwx용 CCTV 목록을 `node tools/build-road-cctv.mjs <CSV>`로 채울 것.
 6. **중기 기온 도시 코드 확인**(키가 있는 곳에서): `ALERTS_URL=…/functions/v1/alerts ADMIN_TOKEN=… node tools/verify-mid-codes.mjs`(alerts 배포 뒤 `?job=verify`) 또는 `KMA_KEY=… node tools/verify-mid-codes.mjs`. 맞은 「확인 필요」 도시는 `TA_CITIES`로 옮기기. 같은 방법으로 `node tools/fetch-kma-zones.mjs` → `data/kma-zones.json`에 예보구역 목록 저장(서울 권역 `SEOUL_GWON`은 2026-06 특보구역 세분화 뒤 확인 필요).
 7. **정확도 켜기(HS 필요)**: ① 공공데이터포털 「기상청_중기예보 조회서비스」 활용신청(KMA_KEY와 같은 키) ② ADMIN_TOKEN Secret + `private_config.cron_token` ③ HS 승인 뒤: `sql/03`·`04`·`08` 적용(08은 BEGIN…ROLLBACK 시험 먼저) → 함수 배포 `kma`(index.ts+kma-mid.js) · `collect`(index.ts+kma-mid.js+daily-agg.js) · `observe` · `score` → cron(sql/03 + 08의 `polychrome-collect-mid` 06:40·18:40 KST, `polychrome-fc-daily-clean`) → 중기 응답 확인 뒤 앱 스위치 `kma_mid` 켜기.
 8. 확인할 것: 단기 PCP 시간 해석(`KMA_PCP_HOUR_ENDING`, 첫 실측 비교).
@@ -53,12 +55,13 @@
 ## 주의할 점
 - `app/i18n/*.json` 새 키는 **ko·en에 먼저**, 다른 4개 언어도 같은 키로(검사기 통과).
 - OSM 타일은 개발용 정책 — 출시 전 브이월드/Protomaps로. 색인 조각 규칙을 바꾸면 `tools/places/build_index.py`·`app/places-index.js`·`test/fixtures/places-keys.json` 셋을 같이.
+- `server/functions/roadwx|obsnow/`의 `*-core.js`·`geo.js`·`dgk.js`·`asos-stations.js`도 복사본(원본 `_shared/`), `roadwx/stations.js`는 `node tools/build-road-cctv.mjs`가 만듦.
 - `server/functions/kma|collect|alerts/kma-*.js`·`daily-agg.js`는 복사본 — `_shared/` 원본만 고치고 `node tools/sync-shared.mjs`. `kma-zones-data.js`는 `node tools/fetch-kma-zones.mjs`가 `data/kma-zones.json`에서 만듦.
 - 드론 규정·허가 안내(`data/drone/*.json`)는 확인 날짜를 꼭 갱신.
 - 비밀 키·개인 위치를 저장소·허브에 적지 않는다.
 
 ## 연동
-- **Roundcast**: `golfwx` 함수로 골프장 날씨 제공(docs/GOLFWX.md). 다른 앱도 쓰는 `alerts`·`quakes` 계약 = docs/SHARED-WEATHER.md. 연락은 메모 허브(hsleedds/hs-memo-hub) `받은편지/raincatch.md`, 하루 2번 확인(짧은 간격 규칙 CLAUDE.md 참고).
+- **Roundcast**: `golfwx` 함수로 골프장 날씨 제공(docs/GOLFWX.md). 다른 앱도 쓰는 `alerts`·`quakes`·`roadwx`(골프장 가는 길)·`obsnow` 계약 = docs/SHARED-WEATHER.md. 연락은 메모 허브(hsleedds/hs-memo-hub) `받은편지/raincatch.md`, 하루 2번 확인(짧은 간격 규칙 CLAUDE.md 참고).
 
 ## 아이폰 대응
 - 사파리 기준 확인 항목: `-webkit-backdrop-filter`, `env(safe-area-inset-*)`, 유튜브 `playsinline`, 날짜 입력, 국기는 SVG(이모지 아님 → 기기 무관). 실기기 확인은 HS 아이폰 프로 도착 후.

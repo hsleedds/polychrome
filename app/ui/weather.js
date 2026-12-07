@@ -7,6 +7,10 @@ import { buildVM, summaryText, condText, sunsetGlow, nightCloud, isDayAt, primar
 import { temp, precip, hourLabel, dayLabel, relTime, clockAt, dateToLocal, addDays, ymdOf, pct, nowIndex } from "../format.js";
 import { iconKey, isWet, riseSet, twilight, moonPos, moonPhaseName, hasSky, localNow } from "../core.js";
 import { MAX_CITIES } from "../config.js";
+import { getObsNow, peekObsNow } from "../data.js";
+import { obsUsable } from "../road-wx.js";
+import { wind as windTxt, dist as distTxt } from "../format.js";
+import { dataLang } from "../i18n.js";
 import { getAlerts } from "../alerts.js";
 import { alertsSlot, fillAlertSlots } from "./alerts.js";
 
@@ -53,6 +57,25 @@ export function airLine(vm) {
   return `<div class="mc-line">${parts.join(" · ")}${a.estimated ? ` <span class="muted">(${esc(t("air.estimated"))})</span>` : ""}</div>`;
 }
 
+/** HS 12-08 「지금 관측」 줄 (깃발 obsnow) — 가까운 기상청 ASOS 관측소 값 그대로 + 같은 시각 예보, 판정 없음.
+ *  3시간 넘은 관측은 숨김(app/road-wx.js obsUsable). */
+export function obsLine(vm, units) {
+  if (!flag("obsnow")) return "";
+  const s = obsUsable(peekObsNow(vm.city));
+  if (!s) return "";
+  const name = dataLang() === "ko" ? s.name_ko || s.name_en : s.name_en || s.name_ko;
+  const head = t("on.line", { name, km: s.dist_km != null ? Math.round(s.dist_km) : "–", time: String(s.time).slice(11, 16) });
+  const vals = [];
+  if (s.t != null) vals.push(`<b>${esc(temp(s.t, units))}</b>`);
+  if (s.rn != null && s.rn > 0) vals.push(esc(t("on.rn", { v: precip(s.rn, units) })));
+  if (s.ws != null) vals.push(esc(t("on.wind", { v: windTxt(s.ws, units) })));
+  if (s.rh != null) vals.push(esc(t("on.rh", { v: Math.round(s.rh) })));
+  if (s.vis_m != null) vals.push(esc(t("on.vis", { v: distTxt(s.vis_m / 1000, units) })));
+  if (s.snow_cm != null && s.snow_cm > 0) vals.push(esc(t("on.snow", { v: s.snow_cm })));
+  const fc = vm.curT != null ? ` <span class="muted">(${esc(t("on.fc", { v: temp(vm.curT, units) }))})</span>` : "";
+  return `<div class="mc-line obs-now" title="${esc(t("on.title"))}"><span class="mc-txt"><span class="muted tiny">${esc(head)}</span><br>${vals.join(" · ")}${fc}</span></div>`;
+}
+
 /** 출처 이름 (기상청 / Open-Meteo / MET Norway) */
 export const srcName = (k) => t("srcName." + k);
 /** SPEC 11 각주 — 기관 예보를 그대로 정리했다는 안내 (own_forecast off 일 때만) */
@@ -95,7 +118,7 @@ export function mainCardHTML(vm, units, { tappable = true } = {}) {
       <div class="mc-feel">${esc(t("feels", { v: temp(vm.curA, units) }))}</div>
       <div class="mc-hl">${esc(t("hilo", { hi: temp(vm.tmax, units), lo: temp(vm.tmin, units) }))}</div></div></div>
     <p class="mc-sum">${esc(summaryText(vm.sum, vm, units))}</p>
-    ${rainLine(vm, units)}${airLine(vm)}
+    ${rainLine(vm, units)}${airLine(vm)}${obsLine(vm, units)}
     <ol class="strip" aria-label="${esc(t("a11y.strip"))}">${strip}</ol>
     ${Array.isArray(vm.H.src) ? `<div class="mc-src">${esc(t("fsrc.basis", { src: srcRunsText(vm, vm.i, vm.i + 3 * (vm.strip.length - 1) + 1) }))}</div>` : ""}
   </section>`;
@@ -205,6 +228,8 @@ async function loadCity(city, { force = false, onUpdate } = {}) {
   const air = await Promise.race([getAir(city), new Promise((r) => setTimeout(() => r(null), 2500))]);
   const vm = buildVM(city, res, air, peekModels(city));
   onUpdate?.(vm);
+  // HS 12-08 지금 관측(깃발 obsnow, 기본 꺼짐) — 받으면 메인 카드에 한 줄 더
+  if (flag("obsnow")) getObsNow(city).then((o) => { if (obsUsable(o)) onUpdate?.(buildVM(city, res, air, peekModels(city))); }).catch(() => { /* 조용히 숨김 */ });
   // 기상특보·태풍(깃발 alerts, 기본 꺼짐) — 받으면 그 도시 자리만 채움
   if (flag("alerts")) getAlerts(city).then(() => fillAlertSlots(city)).catch(() => { /* 조용히 숨김 */ });
   // 공기질이 늦게 오면 한 번 더

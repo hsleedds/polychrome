@@ -1,0 +1,6 @@
+{
+  "about": "기상청 CCTV 기반 도로날씨 — CCTV 지점 목록(공공데이터포털 길에만 필요: 그 서비스는 CCTV 번호로만 묻고 위경도를 주지 않음). 채우는 법: node tools/build-road-cctv.mjs <CSV> (API허브 cctv_ana_info.php 결과 또는 「CCTV 및 노드링크 정보」 표를 id,name,lat,lon[,road] CSV로)",
+  "updated": null,
+  "source": null,
+  "stations": []
+}

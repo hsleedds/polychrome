@@ -13,6 +13,8 @@ export const MAP = Object.freeze({
   kma: ["kma-mid.js"],
   collect: ["kma-mid.js", "daily-agg.js"],
   alerts: ["kma-alerts.js", "kma-mid.js", "kma-zones-data.js"], // HS 12-08 기상특보·태풍 (kma-zones-data.js 는 tools/fetch-kma-zones.mjs 가 만듦)
+  roadwx: ["roadwx-core.js", "geo.js", "dgk.js"], // HS 12-08 CCTV 도로날씨 (stations.js 는 tools/build-road-cctv.mjs 가 만듦)
+  obsnow: ["obsnow-core.js", "geo.js", "dgk.js", "asos-stations.js"], // HS 12-08 지금 관측(ASOS)
 });
 const HEAD = (f) => `// ⚠ 복사본 — 원본: server/functions/_shared/${f} (고친 뒤 node tools/sync-shared.mjs)\n`;
 

@@ -712,3 +712,15 @@ ul.plain { margin: 0; padding-left: 18px; font-size: 14px; }
 .wt-track, .wx-alert-list { margin: 4px 0 10px; padding-left: 18px; }
 .wx-alert-list li { margin: 0 0 8px; }
 
+/* 지금 관측 줄 · 가는 길 도로 상태 카드 (HS 12-08, 깃발 obsnow·roadwx) — 기상청 값 그대로, 눈·결빙·안개만 눈에 띄게 */
+.obs-now .mc-txt { line-height: 1.35; }
+.rw-route-btn { margin: 0 0 8px; }
+.rw-list { list-style: none; margin: 6px 0; padding: 0; display: grid; gap: 6px; }
+.rw-pt { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 2px 8px; font-size: 14px; }
+.rw-pt .rw-meta { grid-column: 2 / -1; }
+.rw-pt .rw-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rw-haz { border-radius: 12px; padding: 8px 10px; background: var(--rain-soft); border-left: 4px solid var(--rain); }
+.rw-haz .rw-wx { font-weight: 700; font-size: 16px; }
+.rw-haz.rw-snow, .rw-haz.rw-ice { background: color-mix(in srgb, var(--verybad) 16%, var(--card)); border-left-color: var(--verybad); }
+.rw-haz.rw-fog { background: color-mix(in srgb, var(--bad) 14%, var(--card)); border-left-color: var(--bad); }
+.rw-more summary { cursor: pointer; font-size: 13px; color: var(--muted); }

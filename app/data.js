@@ -1,6 +1,7 @@
 /* 네트워크·캐시 계층. 실패는 조용히 null (화면이 알아서 줄을 숨김). */
 import { SB_URL, SB_KEY, DEFAULT_FLAGS, CACHE_MIN, MODELS_CACHE_MIN } from "./config.js";
 import { serverLatLon } from "./privacy.js"; // 위치는 폰 안에서만: 우리 서버로는 5 km 칸만
+import { inKorea, obsPath } from "./road-wx.js"; // obsnow·roadwx 경로도 5 km 칸(roundForServer)
 import { safeStorage } from "./state.js";
 import { W, omUrl, localNow } from "./core.js";
 import { viaOm } from "./om-proxy.js";
@@ -227,6 +228,35 @@ export function getAir(city) {
     }
     if (!v && c?.v) return c.v; // 실패 시 예전 값
     cachePut(key, v); // 없음(null)도 30분 기억 → 미배포 함수 반복 호출 방지
+    return v;
+  });
+}
+
+/* ---------- 지금 관측(obsnow)·도로 날씨(roadwx) — HS 12-08, 서버 공용 함수 ---------- */
+/** 기상청 ASOS 가까운 관측소 지금 값 (깃발 obsnow, 한국만). 승인 전·실패는 null — 10분 기억 */
+export function getObsNow(city) {
+  if (!flag("obsnow") || !city || !inKorea(city.lat, city.lon)) return Promise.resolve(null);
+  const key = "obsnow:" + ck(city);
+  const c = cacheGet(key, 10);
+  if (c?.fresh) return Promise.resolve(c.v);
+  return once(key, async () => {
+    const { json } = await sbJson(obsPath(city.lat, city.lon), {}, 7000);
+    const v = json && json.ok ? json : null;
+    cachePut(key, v, false);
+    return v;
+  });
+}
+export const peekObsNow = (city) => (city ? cacheGet("obsnow:" + ck(city), 10)?.v ?? null : null);
+/** roadwx 경로(app/road-wx.js 의 roadPointPath·roadRoutePath) → 응답 | {ok:false,error} — 10분 기억 */
+export function getRoadWx(path) {
+  if (!flag("roadwx")) return Promise.resolve(null);
+  const key = "roadwx:" + path;
+  const c = cacheGet(key, 10);
+  if (c?.fresh) return Promise.resolve(c.v);
+  return once(key, async () => {
+    const { json } = await sbJson(path, {}, 12000);
+    const v = json || { ok: false, error: "network" };
+    cachePut(key, v, false);
     return v;
   });
 }

@@ -15,6 +15,7 @@ import { tfetch, cacheGet, cachePut } from "../data.js";
 import { localNow } from "../core.js";
 import { hourLabel, ymdOf, compassKey } from "../format.js";
 import { parseLatLon } from "./silhouette.js";
+import { mountRoadCard } from "./roadwx.js";
 import DZ, { countryOf } from "../drone-zones.js";
 import {
   ALT_MAX, ALT_DEFAULT, LIMIT_DEFAULT, LEVELS, clampAlt, clampLimit, omDroneUrl, shapeHourly,
@@ -111,6 +112,7 @@ export function renderDrone(root, ctx) {
       <p class="muted tiny">${esc(t("dr.limitNote"))}</p>
       <div class="dr-wx-body"></div>
     </section>
+    <section class="card dr-road" hidden></section>
     <section class="card dr-rules" aria-labelledby="dr-rules-h">
       <h3 class="card-h" id="dr-rules-h">${esc(t("dr.rules"))}</h3>
       <div class="dr-rules-body"><div class="spin" aria-hidden="true"></div></div>
@@ -251,6 +253,7 @@ export function renderDrone(root, ctx) {
   function refresh({ wxToo = true } = {}) {
     seq++; save(); paintLoc(); paintZone();
     if (wxToo) loadWeather(); else paintWx();
+    if (wxToo) mountRoadCard($(".dr-road"), { lat: P.lat, lon: P.lon, name: P.name }, ctx); // HS 12-08 가는 길 도로 상태(깃발 roadwx)
     paintRules();
   }
   function setPos(lat, lon, name, cityId = null) {
