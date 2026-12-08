@@ -9,7 +9,7 @@ export const DEFAULT_FLAGS = Object.freeze({
   kma: true,          // 기상청 동네예보 덮어쓰기 (한국 도시)
   air: true,          // 미세먼지 줄 (air 함수 없으면 조용히 숨김)
   consensus: true,    // 기관 비교·합의 예보
-  gps_public: false,  // 「내 위치」 전체 공개 (위치기반서비스 신고 후)
+  gps_public: true,   // 「내 위치」 전체 공개 (위치기반서비스사업 신고 수리 제2144호, HS 12-08)
   radar: false,
   aurora_alert: false,
   aurora_cams: true,  // 오로라 도시 「실시간 카메라」 카드 (data/aurora-cams.json, 탭해야 YouTube 로드)
