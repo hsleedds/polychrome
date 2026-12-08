@@ -259,7 +259,7 @@ function renderB(root, ctx) {
   if (gps) pages.push({ kind: "gps" });
   cities.forEach((c) => pages.push({ kind: "city", city: c }));
   if (cities.length < MAX_CITIES) pages.push({ kind: "add" });
-  const startIdx = ctx.pagerIdx ?? (gps ? 1 : 0);
+  const startIdx = ctx.pagerIdx ?? 0; // 내 위치가 있으면 첫 장 = 지금 위치 날씨(HS 12-09)
 
   root.innerHTML = `<div class="weather-b">
     <div class="dots" role="tablist" aria-label="${esc(t("a11y.cities"))}">${pages.map((p, k) => `<button role="tab" class="dot-b${p.kind === "add" ? " add" : ""}${p.kind === "gps" ? " gps" : ""}" data-go="${k}" aria-label="${esc(p.kind === "add" ? t("city.add") : p.kind === "gps" ? t("gps.title") : cityName(p.city))}"></button>`).join("")}</div>
@@ -356,7 +356,7 @@ function fillGps(el, ctx, units) {
     if (!city) { body.innerHTML = `<section class="card"><p>${esc(t("gps.denied"))}</p></section>`; return; }
     el.querySelector("h2").innerHTML = `${icon("pin", { cls: "sm" })} ${esc(t("gps.title"))} <small class="muted">${city.lat.toFixed(3)}, ${city.lon.toFixed(3)}</small>`;
     const update = (vm) => { body.innerHTML = pageBody(vm, units).replaceAll(`#/city/${city.id}`, "#/city/gps"); src.innerHTML = staleBadge(vm.res); };
-    loadCity(city, { onUpdate: update }).catch(() => { body.innerHTML = errorBox("gps"); });
+    loadCity(city, { onUpdate: update }).then((vm) => loadModels(city, vm.res, vm.air, update)).catch(() => { body.innerHTML = errorBox("gps"); });
   });
 }
 
@@ -364,7 +364,8 @@ function fillGps(el, ctx, units) {
 function renderA(root, ctx) {
   const st = ctx.store.get(), units = st.units;
   const cities = ctx.store.ordered();
-  const main = cities[0], others = cities.slice(1);
+  const gps = ctx.gpsEnabled(); // 내 위치가 있으면 큰 카드 = 지금 위치(HS 12-09), 작은 칸 = 도시 4개
+  const main = cities[0], others = gps ? cities.slice(0, 4) : cities.slice(1);
   const cells = [];
   for (let k = 0; k < 4; k++) {
     const c = others[k];
@@ -372,14 +373,22 @@ function renderA(root, ctx) {
     else cells.push(`<a class="cell add" href="#/add">${icon("plus", { cls: "md" })}<span>${esc(t("city.add"))}</span></a>`);
   }
   root.innerHTML = `<div class="weather-a">
-    <header class="page-head"><h2><span class="star">${icon("star", { cls: "sm" })}</span>${esc(cityName(main))}</h2><span class="ph-src"></span></header>
+    <header class="page-head"><h2>${gps ? `${icon("pin", { cls: "sm" })} ${esc(t("gps.title"))}` : `<span class="star">${icon("star", { cls: "sm" })}</span>${esc(cityName(main))}`}</h2><span class="ph-src"></span></header>
     <div class="a-main">${skeleton()}</div>
     <div class="grid2">${cells.join("")}</div>
     <div class="a-extra"></div>
     <p class="muted tiny center">${esc(t("layoutA.hint"))}</p></div>`;
   const mainEl = root.querySelector(".a-main"), extra = root.querySelector(".a-extra"), src = root.querySelector(".ph-src");
   const upd = (vm) => { mainEl.innerHTML = alertsSlot(vm.city, units) + mainCardHTML(vm, units); extra.innerHTML = adaptiveHTML(vm, units) + asPublishedNote(); src.innerHTML = staleBadge(vm.res); };
-  loadCity(main, { onUpdate: upd }).then((vm) => loadModels(main, vm.res, vm.air, upd)).catch(() => { mainEl.innerHTML = errorBox(main.id); });
+  const loadMain = (c, eid) => loadCity(c, { onUpdate: upd }).then((vm) => loadModels(c, vm.res, vm.air, upd)).catch(() => { mainEl.innerHTML = errorBox(eid); });
+  if (gps) {
+    ctx.getGpsCity().then((c) => {
+      if (c) { loadMain(c, "gps"); return; }
+      // 위치를 못 받으면 대표 도시로
+      root.querySelector(".page-head h2").innerHTML = `<span class="star">${icon("star", { cls: "sm" })}</span>${esc(cityName(main))}`;
+      loadMain(main, main.id);
+    });
+  } else loadMain(main, main.id);
   for (const c of others) {
     const cell = root.querySelector(`.cell[data-id="${CSS.escape(c.id)}"] .cell-body`);
     loadCity(c, { onUpdate: (vm) => { cell.innerHTML = cellHTML(vm, units); } }).catch(() => { cell.innerHTML = `<span class="muted">${esc(t("error.short"))}</span>`; });
