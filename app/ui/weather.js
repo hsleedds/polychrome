@@ -349,11 +349,20 @@ function fillCity(el, city, ctx, units, isMain) {
     .catch(() => { if (!peekWeather(city)) body.innerHTML = errorBox(city.id); else toast(t("error.offline")); });
 }
 
-/* ---- 관리자: 내 위치 ---- */
+/* ---- 내 위치 (첫 장) ---- */
 function fillGps(el, ctx, units) {
   const body = el.querySelector(".page-body"), src = el.querySelector(".ph-src");
   ctx.getGpsCity().then((city) => {
-    if (!city) { body.innerHTML = `<section class="card"><p>${esc(t("gps.denied"))}</p></section>`; return; }
+    if (!city) {
+      // 위치를 못 받으면 대표 도시 날씨를 대신 보여 줌(HS 12-09)
+      const main = ctx.store.ordered()[0];
+      if (!main) { body.innerHTML = `<section class="card"><p>${esc(t("gps.denied"))}</p></section>`; return; }
+      el.querySelector("h2").innerHTML = `${icon("star", { cls: "sm" })} ${esc(cityName(main))}`;
+      const note = `<p class="muted tiny">${esc(t("gps.denied"))}</p>`;
+      const upd = (vm) => { body.innerHTML = note + pageBody(vm, units); src.innerHTML = staleBadge(vm.res); };
+      loadCity(main, { onUpdate: upd }).then((vm) => loadModels(main, vm.res, vm.air, upd)).catch(() => { body.innerHTML = errorBox(main.id); });
+      return;
+    }
     el.querySelector("h2").innerHTML = `${icon("pin", { cls: "sm" })} ${esc(t("gps.title"))} <small class="muted">${city.lat.toFixed(3)}, ${city.lon.toFixed(3)}</small>`;
     const update = (vm) => { body.innerHTML = pageBody(vm, units).replaceAll(`#/city/${city.id}`, "#/city/gps"); src.innerHTML = staleBadge(vm.res); };
     loadCity(city, { onUpdate: update }).then((vm) => loadModels(city, vm.res, vm.air, update)).catch(() => { body.innerHTML = errorBox("gps"); });
