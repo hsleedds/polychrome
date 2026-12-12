@@ -170,17 +170,20 @@ Deno.serve(async (req) => {
   const url = new URL(req.url), lat = +(url.searchParams.get("lat") || ""), lon = +(url.searchParams.get("lon") || "");
   if (!isFinite(lat) || !isFinite(lon) || lat < 32 || lat > 39.5 || lon < 124 || lon > 132) return json({ ok: false, error: "out_of_korea" }, 400, h);
   const { nx, ny } = toGrid(lat, lon), ck = `${nx}_${ny}`;
+  // 중기예보는 앱이 달라고 할 때만(?mid=1) — 안 쓰는데 기다리지 않도록(12-13)
+  const wantMid = url.searchParams.get("mid") === "1";
+  const noMid = () => Promise.resolve({ mid: null as any });
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
   try {
     const { data: c } = await db.from("kma_cache").select("body,fetched_at").eq("k", ck).maybeSingle();
     if (c && Date.now() - new Date(c.fetched_at).getTime() < TTL_MIN * 60e3) {
-      const m = await getMid(db, KEY, lat, lon).catch(() => ({ mid: null, midError: "kma_mid_err" }));
+      const m = wantMid ? await getMid(db, KEY, lat, lon).catch(() => ({ mid: null, midError: "kma_mid_err" })) : { mid: null };
       return json({ ok: true, cached: true, ...c.body, ...m }, 200, h);
     }
   } catch { /* 캐시 실패는 무시 */ }
   try {
     const now = new Date(), bv = baseVilage(now), bu = baseUltra(now), bn = baseNcst(now);
-    const midP = getMid(db, KEY, lat, lon).catch(() => ({ mid: null, midError: "kma_mid_err" }));
+    const midP = wantMid ? getMid(db, KEY, lat, lon).catch(() => ({ mid: null, midError: "kma_mid_err" })) : noMid();
     const [vil, ult, ncs] = await Promise.all([
       call("getVilageFcst", KEY, bv, nx, ny, 1500),
       call("getUltraSrtFcst", KEY, bu, nx, ny, 100).catch(() => []),
