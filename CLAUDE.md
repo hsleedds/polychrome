@@ -70,6 +70,7 @@
 - 시험: `node test/run.mjs`(전부 통과해야 커밋) · 장소 색인 스크립트 `python3 tools/places/test_build.py`. 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`. 공용 파일: `node tools/sync-shared.mjs`(테스트가 복사본 일치 확인).
 - 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
 - 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.
+- **백업 2중(HS 12-12)**: 1차 = GitHub(고칠 때마다 push), 2차 = 구글 드라이브 `라운드캐스트 백업/RainCatch/`에 `git bundle create RainCatch_<YYYYMMDD>.bundle --all`(작업한 날·큰 변경 뒤, 최근 7개만 남김). 비밀 키는 넣지 않음.
 - Supabase: 표·함수 **추가**는 apply_migration으로 바로, 삭제·변경·Edge Function 배포는 HS 확인 먼저. 비밀 키는 대시보드 Secrets에만.
 
 ## 다음 할 일
