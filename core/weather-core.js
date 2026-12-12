@@ -5,9 +5,9 @@
 (function(G){"use strict";
 const VERSION="1.2.0";
 /* ---- 설정: 앱이 WeatherCore.config({...}) 로 넣어 줌 (값 대신 함수도 가능) ---- */
-const C={kma:()=>false,sbUrl:()=>"",sbKey:()=>"",fetch:null,rawFetch:(u,o)=>fetch(u,o),tz:()=>"Asia/Seoul"};
+const C={kma:()=>false,kmaMid:()=>false,sbUrl:()=>"",sbKey:()=>"",fetch:null,rawFetch:(u,o)=>fetch(u,o),tz:()=>"Asia/Seoul"};
 const fn=v=>typeof v==="function"?v:()=>v;
-function config(o){o=o||{};if("kma"in o)C.kma=fn(o.kma);if("sbUrl"in o)C.sbUrl=fn(o.sbUrl);if("sbKey"in o)C.sbKey=fn(o.sbKey);if(o.fetch)C.fetch=o.fetch;if(o.rawFetch)C.rawFetch=o.rawFetch;if(o.tz)C.tz=fn(o.tz);return WC}
+function config(o){o=o||{};if("kma"in o)C.kma=fn(o.kma);if("kmaMid"in o)C.kmaMid=fn(o.kmaMid);if("sbUrl"in o)C.sbUrl=fn(o.sbUrl);if("sbKey"in o)C.sbKey=fn(o.sbKey);if(o.fetch)C.fetch=o.fetch;if(o.rawFetch)C.rawFetch=o.rawFetch;if(o.tz)C.tz=fn(o.tz);return WC}
 /* ===== 1.1.0 시간대: IANA 시간대의 UTC 차이(분)를 순간마다 계산 (일광절약시간 반영) =====
  * Asia/Seoul은 1988년 이후 일광절약시간이 없어 +9시간 고정 → 1.0.2와 비트 단위로 같은 결과(Intl 불필요). */
 const tzOf=tz=>tz||C.tz()||"Asia/Seoul";
@@ -199,13 +199,13 @@ function kmaGet(lat,lon){
   if(!C.kma())return Promise.resolve(null);
   const c=kmaCell(lat,lon),k=c.nx+","+c.ny;
   if(!kmaMem.has(k)){
-    const p=wfetch(`${C.sbUrl()}/functions/v1/kma?lat=${c.lat}&lon=${c.lon}`,{headers:{apikey:C.sbKey()}},8000)
+    const p=wfetch(`${C.sbUrl()}/functions/v1/kma?lat=${c.lat}&lon=${c.lon}${C.kmaMid&&C.kmaMid()?"&mid=1":""}`,{headers:{apikey:C.sbKey()}},12000)
       .then(r=>r.ok?r.json():null).then(j=>j&&j.ok&&j.hourly&&Array.isArray(j.hourly.time)&&j.hourly.time.length?j:null).catch(()=>null);
     kmaMem.set(k,p);setTimeout(()=>kmaMem.delete(k),15*6e4);
   }
   return kmaMem.get(k);
 }
-const kmaWait=(lat,lon,ms=6000)=>Promise.race([kmaGet(lat,lon),new Promise(r=>setTimeout(()=>r(null),ms))]);
+const kmaWait=(lat,lon,ms=10000)=>Promise.race([kmaGet(lat,lon),new Promise(r=>setTimeout(()=>r(null),ms))]);
 function kmaOverlay(j,k){
   if(!j||!k||!j.hourly||!Array.isArray(j.hourly.time))return 0;
   const H=j.hourly,idx=new Map(H.time.map((t,i)=>[t,i])),days=new Map();let n=0;

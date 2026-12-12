@@ -29,7 +29,7 @@ setSourcePref(store.get().fsrc);
 store.subscribe((s) => setSourcePref(s.fsrc));
 
 // WeatherCore 설정 (기상청 함수는 스위치 kma로)
-try { W()?.config?.({ kma: () => flag("kma"), sbUrl: () => SB_URL, sbKey: () => SB_KEY }); } catch (e) { console.warn(e); }
+try { W()?.config?.({ kma: () => flag("kma"), kmaMid: () => flag("kma_mid"), sbUrl: () => SB_URL, sbKey: () => SB_KEY }); } catch (e) { console.warn(e); }
 
 /* ---------- 내 위치(GPS) — 신고 수리 뒤 모두에게(HS 12-08) ---------- */
 let gpsP = null;
