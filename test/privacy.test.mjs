@@ -65,23 +65,21 @@ test("위치는 폰 안에서만: om 프록시로 감쌀 때만 좌표를 뭉갬
   O.setOmProxy(false);
 });
 
-test("위치는 폰 안에서만: 기상청(kma) 호출도 0.05° — 격자는 같은 칸이거나 바로 옆 칸", async () => {
+test("기상청(kma) 호출: 폰에서 계산한 격자 칸 가운데만 보냄 — 서버가 언제나 같은 칸을 고름(HS 12-12)", async () => {
   const W = load("../core/weather-core.js");
   const seen = [];
   W.config({ kma: () => true, sbUrl: () => "https://sb.example", sbKey: () => "k", fetch: async (url) => { seen.push(url); return { ok: false, json: async () => null }; } });
   await W.kmaGet(37.5665, 126.978);
-  await W.kmaGet(37.5612, 126.9810); // 같은 칸 → 다시 부르지 않음(캐시)
+  const g = toGrid(37.5665, 126.978), c = W.kmaCell(37.5665, 126.978);
   assert.equal(seen.length, 1);
-  assert.match(seen[0], /\/functions\/v1\/kma\?lat=37\.55&lon=127\.00$/);
+  assert.equal(seen[0], `https://sb.example/functions/v1/kma?lat=${c.lat}&lon=${c.lon}`);
+  assert.notEqual(c.lat, "37.5665"); // 원래 좌표는 안 나감
   W.config({ kma: () => false, fetch: null });
-  // 한국 전역에서 칸 가운데 좌표의 격자 번호가 원래 위치와 1칸 넘게 차이 나지 않음
-  let same = 0, n = 0;
   for (let lat = 33.1; lat <= 38.6; lat += 0.037) for (let lon = 124.6; lon <= 130.9; lon += 0.041) {
-    const a = toGrid(lat, lon), b = toGrid(P.roundForServer(lat), P.roundForServer(lon));
-    assert.ok(Math.abs(a.nx - b.nx) <= 1 && Math.abs(a.ny - b.ny) <= 1, `${lat},${lon}`);
-    n++; if (a.nx === b.nx && a.ny === b.ny) same++;
+    const a = toGrid(lat, lon), k = W.kmaCell(lat, lon), b = toGrid(+k.lat, +k.lon);
+    assert.ok(a.nx === b.nx && a.ny === b.ny, `${lat},${lon}`);
   }
-  assert.ok(same / n > 0.3, `같은 칸 비율 ${same}/${n}`);
+  assert.equal(g.nx, W.kmaCell(37.5665, 126.978).nx);
 });
 
 test("위치는 폰 안에서만: 앱 코드에 서버로 원래 좌표를 보내는 곳이 없음", () => {

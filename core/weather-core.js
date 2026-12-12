@@ -180,15 +180,26 @@ function omOrMet(url,pts,days,tz){ /* 1.1.0: tz 선택 인자 → MET 대체 경
 }
 
 /* ===== 기상청 동네예보 (오늘~글피, 5km 격자) 덧씌우기 ===== */
-/* 위치는 폰 안에서만(HS 12-07, app/privacy.js roundForServer와 같은 식): 우리 서버(kma)로는 0.05°(약 5 km) 칸 가운데만 보낸다.
-   기상청 격자도 5 km라 결과는 사실상 같다(바로 옆 칸이 될 수는 있음 — test/privacy.test.mjs). */
-const srvDeg=v=>{const r=+(Math.round(+v/0.05)*0.05).toFixed(2);return(Object.is(r,-0)?0:r).toFixed(2)};
+/* 위치는 폰 안에서만(HS 12-07) + 정확도 개선(HS 12-12): 우리 서버(kma)로는 폰에서 계산한 기상청 5 km 격자 칸의
+   **가운데 좌표**만 보낸다 → 서버가 정확히 같은 칸을 고르고(예전 0.05° 방식은 가끔 옆 칸), 정확한 위치는 폰 밖으로 안 나감. */
+const KG=(()=>{const RE=6371.00877,GRID=5,D=Math.PI/180,re=RE/GRID,s1=30*D,s2=60*D,olon=126*D,olat=38*D,XO=43,YO=136;
+  let sn=Math.tan(Math.PI*.25+s2*.5)/Math.tan(Math.PI*.25+s1*.5);sn=Math.log(Math.cos(s1)/Math.cos(s2))/Math.log(sn);
+  let sf=Math.tan(Math.PI*.25+s1*.5);sf=Math.pow(sf,sn)*Math.cos(s1)/sn;
+  let ro=Math.tan(Math.PI*.25+olat*.5);ro=re*sf/Math.pow(ro,sn);
+  const toGrid=(lat,lon)=>{let ra=Math.tan(Math.PI*.25+lat*D*.5);ra=re*sf/Math.pow(ra,sn);let th=lon*D-olon;if(th>Math.PI)th-=2*Math.PI;if(th<-Math.PI)th+=2*Math.PI;th*=sn;
+    return{nx:Math.floor(ra*Math.sin(th)+XO+.5),ny:Math.floor(ro-ra*Math.cos(th)+YO+.5)}};
+  const toLatLon=(nx,ny)=>{const xn=nx-XO,yn=ro-ny+YO;let ra=Math.sqrt(xn*xn+yn*yn);if(sn<0)ra=-ra;
+    let alat=Math.pow(re*sf/ra,1/sn);alat=2*Math.atan(alat)-Math.PI*.5;let th;
+    if(Math.abs(xn)<=0)th=0;else if(Math.abs(yn)<=0){th=Math.PI*.5;if(xn<0)th=-th}else th=Math.atan2(xn,yn);
+    return{lat:alat/D,lon:(th/sn+olon)/D}};
+  return{toGrid,toLatLon}})();
+function kmaCell(lat,lon){const g=KG.toGrid(+lat,+lon),c=KG.toLatLon(g.nx,g.ny);return{nx:g.nx,ny:g.ny,lat:c.lat.toFixed(4),lon:c.lon.toFixed(4)}}
 const kmaMem=new Map();
 function kmaGet(lat,lon){
   if(!C.kma())return Promise.resolve(null);
-  const k=srvDeg(lat)+","+srvDeg(lon);
+  const c=kmaCell(lat,lon),k=c.nx+","+c.ny;
   if(!kmaMem.has(k)){
-    const p=wfetch(`${C.sbUrl()}/functions/v1/kma?lat=${srvDeg(lat)}&lon=${srvDeg(lon)}`,{headers:{apikey:C.sbKey()}},8000)
+    const p=wfetch(`${C.sbUrl()}/functions/v1/kma?lat=${c.lat}&lon=${c.lon}`,{headers:{apikey:C.sbKey()}},8000)
       .then(r=>r.ok?r.json():null).then(j=>j&&j.ok&&j.hourly&&Array.isArray(j.hourly.time)&&j.hourly.time.length?j:null).catch(()=>null);
     kmaMem.set(k,p);setTimeout(()=>kmaMem.delete(k),15*6e4);
   }
@@ -401,7 +412,7 @@ function stitchBySource(series,tiers,nowIso,opts){
   return{hourly:H,daily:D,sources:used,changes};
 }
 
-const WC={VERSION,config,wfetch,WMO,grade,windWord,score,winGrade,tips,extreme,extremeDay,isWet,fogLevel,DOMESTIC,GLOBAL,SHOW_GLOBAL,metNorway,compareModels,MET_SYM,metCode,sunTimes,metAsOM,omOrMet,kmaGet,kmaWait,kmaOverlay,
+const WC={VERSION,config,wfetch,WMO,grade,windWord,score,winGrade,tips,extreme,extremeDay,isWet,fogLevel,DOMESTIC,GLOBAL,SHOW_GLOBAL,metNorway,compareModels,MET_SYM,metCode,sunTimes,metAsOM,omOrMet,kmaGet,kmaWait,kmaOverlay,kmaCell,
   localNow,localIso,tzOffsetMin,omUrl,rainOutlook,consensus,consensusWindow,airGrade,summary,iconKey,stitchBySource};
 G.WeatherCore=WC;if(typeof module!=="undefined"&&module.exports)module.exports=WC;
 })(typeof globalThis!=="undefined"?globalThis:this);
