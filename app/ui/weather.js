@@ -147,7 +147,7 @@ export function dailyHTML(vm, units, cityId) {
     rows.push(`<li><a class="day-row${wet ? " wet" : ""}" href="#/city/${esc(cityId)}/day/${ymd}" aria-label="${esc(t("a11y.day", { day: dayLabel(ymd, vm.today, lang()) }))}">
       <span class="dr-d">${esc(dayLabel(ymd, vm.today, lang()))}${srcTag}</span>
       ${icon(iconKey(D.weather_code?.[d], true, (ps || 0) / 10), { cls: "md" })}
-      <span class="dr-rain">${pp != null && (pp >= 10 || wet) ? `<b>${esc(pct(pp))}</b>` : `<span aria-hidden="true">—</span>`}${ps >= 0.1 ? `<small>${esc(precip(ps, units))}</small>` : ""}</span>
+      <span class="dr-rain">${pp != null && (pp >= 10 || wet) ? `<b>${esc(pct(pp))}</b>` : `<span aria-hidden="true">—</span>`}${ps >= 0.1 && parseFloat(precip(ps, units)) > 0 ? `<small>${esc(precip(ps, units))}</small>` : ""}</span>
       <span class="dr-lo">${esc(temp(mins[k], units))}</span>
       <span class="range"><i style="left:${(a * 100).toFixed(1)}%;width:${(w * 100).toFixed(1)}%;${bg}"></i></span>
       <span class="dr-hi">${esc(temp(maxs[k], units))}</span></a></li>`);
