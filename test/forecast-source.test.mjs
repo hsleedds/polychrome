@@ -289,7 +289,7 @@ test("getWeather: 직접 설정 — 필요한 모델만 요청, 모델 id 대체
   } finally { data.setFlags({ pro_gate: false }); data.setSourcePref(null); WCg().config({ kma: () => false }); }
 });
 
-test("상세 시간별·비 카드: 출처가 바뀌는 곳에 「여기부터 …」 구분선과 출처", async () => {
+test("상세 시간별·비 카드: 구분선 없이 출처 한 줄", async () => {
   await setLang("ko");
   const { buildVM } = await import("../app/ui/vm.js");
   const city = { id: "t-x", lat: 37, lon: 127, tz: "Asia/Seoul", country: "KR" };
@@ -299,9 +299,7 @@ test("상세 시간별·비 카드: 출처가 바뀌는 곳에 「여기부터 �
   const vm = buildVM(city, { wx, src: "om", tz: "Asia/Seoul", at: Date.now() }, null, null);
   const { hourCols } = await import("../app/ui/detail.js");
   const hc = hourCols(vm, i, i + 24, "metric");
-  assert.equal((hc.match(/class="src-div"/g) || []).length, 1);
-  assert.match(hc, /role="separator" aria-label="여기부터 ECMWF"/);
-  assert.ok(hc.indexOf("src-div") > hc.indexOf('data-src="kma_ultra"'), "구분선은 바뀌는 시간 앞");
+  assert.equal((hc.match(/class="src-div"/g) || []).length, 0, "12-13 HS(람스): 세로 구분선 없음 — 출처는 아래 한 줄");
   assert.match(hc, /출처: 기상청 초단기 → ECMWF/);
   const { rainCardHTML } = await import("../app/ui/weather.js");
   vm.r48 = { start: wx.hourly.time[i + 1], end: null, totalMm: 0, maxProb: 50, wet: true };
@@ -309,7 +307,7 @@ test("상세 시간별·비 카드: 출처가 바뀌는 곳에 「여기부터 �
   assert.match(rainCardHTML(vm, "metric"), / chg"/);
   await setLang("en");
   assert.match(rainCardHTML(vm, "metric"), /KMA nowcast → ECMWF/);
-  assert.match(hourCols(vm, i, i + 24, "metric"), /From here: ECMWF/);
+  assert.match(hourCols(vm, i, i + 24, "metric"), /KMA nowcast → ECMWF/);
   await setLang("ko");
 });
 

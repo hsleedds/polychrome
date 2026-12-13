@@ -125,7 +125,9 @@ export function kmaSeries(k) {
   for (const [d, ii] of days) {
     const v = (f) => ii.map((i) => H[f]?.[i]).filter((x) => x != null);
     const T = v("temperature_2m");
-    if (ii.length < 12 || !T.length) continue;
+    // 12-13: 기상청 3시간 간격 날(00·03…21시 8칸)도 하루로 — 시간별과 날별 출처를 같게
+    const full3h = ii.length >= 8 && +H.time[ii[0]].slice(11, 13) === 0 && +H.time[ii[ii.length - 1]].slice(11, 13) >= 21;
+    if ((ii.length < 12 && !full3h) || !T.length) continue;
     const P = v("precipitation_probability"), R = v("precipitation"), W = v("wind_speed_10m");
     const C = ii.filter((i) => { const h = +H.time[i].slice(11, 13); return h >= 6 && h <= 19; }).map((i) => H.weather_code?.[i]).filter((x) => x != null);
     D.time.push(d); D.temperature_2m_max.push(Math.max(...T)); D.temperature_2m_min.push(Math.min(...T));

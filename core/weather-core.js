@@ -385,18 +385,22 @@ function stitchBySource(series,tiers,nowIso,opts){
   const F=[];for(const k of keys)for(const f of Object.keys(S[k].h))if(!STITCH_SKIP.has(f)&&Array.isArray(S[k].h[f])&&!F.includes(f))F.push(f);
   const H={time:T,src:[],tier:[]};for(const f of F)H[f]=[];
   const fill=fillK?S[fillK]:null,changes=[],used=[];
+  /* 12-13 HS: 출처를 시간마다 번갈아 섞지 않음 — 고른 출처의 자료 「사이」 빈 시각(예: 기상청 3시간 간격 사이)은
+     다른 출처로 채우지 않고 빈칸(null)으로 둔다(화면은 빈 시각을 건너뜀). 자료가 끝난 뒤·시작 전만 다음 출처로. opts.mix=true면 예전처럼 채움 */
+  const span={};for(const k of keys){const h=S[k].h;let a=null,z=null;h.time.forEach((u,j)=>{if(has(h,j)){if(a==null)a=u;z=u}});span[k]=[a,z]}
+  const inGap=(k,t)=>!opts.mix&&span[k][0]!=null&&t>span[k][0]&&t<span[k][1];
   T.forEach((t,i)=>{const ti=tierOfHour(t);let src=null,si=null;
-    for(const k of cands(ti)){const j=S[k].hi.get(t);if(has(S[k].h,j)){src=k;si=j;break}}
+    for(const k of cands(ti)){const j=S[k].hi.get(t);if(has(S[k].h,j)){src=k;si=j;break}if(inGap(k,t)){src=k;si=null;break}}
     H.src.push(src);H.tier.push(tiers[ti].id??ti);
     if(src&&!used.includes(src))used.push(src);
     if(i>0&&src!==H.src[i-1])changes.push({i,src});
     const fj=fill?fill.hi.get(t):null;
-    for(const f of F){let v=src!=null?S[src].h[f]?.[si]:null;if(v==null&&fill&&fj!=null&&!own.has(f))v=fill.h[f]?.[fj];H[f].push(v??null)}});
+    for(const f of F){let v=src!=null&&si!=null?S[src].h[f]?.[si]:null;if(v==null&&si!=null&&fill&&fj!=null&&!own.has(f))v=fill.h[f]?.[fj];H[f].push(v??null)}});
   /* 날별 */
   let DT;{const u=new Set();for(const k of keys)if(S[k].d)for(const d of S[k].d.time)u.add(d);if(!u.size)for(const t of T)u.add(t.slice(0,10));DT=[...u].sort()}
   const DF=DAILY_OWN.slice();for(const k of keys)if(S[k].d)for(const f of Object.keys(S[k].d))if(!STITCH_SKIP.has(f)&&Array.isArray(S[k].d[f])&&!DF.includes(f))DF.push(f);
   const D={time:DT,src:[],tier:[],derived:[]};for(const f of DF)D[f]=[];
-  const derive=(h,d)=>{const ii=[];h.time.forEach((t,i)=>{if(t.slice(0,10)===d&&has(h,i))ii.push(i)});if(ii.length<minH)return null;
+  const derive=(h,d)=>{const ii=[];h.time.forEach((t,i)=>{if(t.slice(0,10)===d&&has(h,i))ii.push(i)});if(ii.length<minH&&!(ii.length>=8&&ii.every((x,n)=>n===0||Date.parse(h.time[x]+":00Z")-Date.parse(h.time[ii[n-1]]+":00Z")<=3*36e5)))return null; /* 12-13: 3시간 간격 8칸도 하루로 */
     const v=f=>ii.map(i=>h[f]?.[i]).filter(x=>x!=null),Tv=v("temperature_2m"),P=v("precipitation_probability"),R=v("precipitation"),W=v("wind_speed_10m");
     const day=ii.filter(i=>{const hr=+h.time[i].slice(11,13);return hr>=6&&hr<=19}).map(i=>h.weather_code?.[i]).filter(x=>x!=null),C=day.length?day:v("weather_code");
     return{temperature_2m_max:Tv.length?Math.max(...Tv):null,temperature_2m_min:Tv.length?Math.min(...Tv):null,precipitation_sum:R.length?r1(sum(R)):null,

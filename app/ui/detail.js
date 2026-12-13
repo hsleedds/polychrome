@@ -11,11 +11,8 @@ import { iconKey, isWet, fogLevel, riseSet, consensusFor } from "../core.js";
 function hourCols(vm, from, to, units) {
   const H = vm.H, D = vm.D, cols = [], S = H.src;
   for (let j = from; j < to && j < H.time.length; j++) {
-    // SPEC 12: 출처가 바뀌는 곳에 얇은 구분선 「여기부터 ECMWF」
-    if (Array.isArray(S) && j > from && S[j] && S[j] !== S[j - 1]) {
-      const lb = t("fsrc.from", { src: srcLabel(S[j]) });
-      cols.push(`<li class="src-div" role="separator" aria-label="${esc(lb)}"><span>${esc(lb)}</span></li>`);
-    }
+    // 12-13 HS(람스): 「여기부터 ○○」 세로 구분선 뺌 — 출처는 아래 한 줄. 출처에 값이 없는 시각(3시간 간격 사이)은 건너뜀
+    if (H.temperature_2m?.[j] == null && H.precipitation?.[j] == null && j !== vm.i) continue;
     const mm = H.precipitation?.[j] || 0, pp = H.precipitation_probability?.[j];
     const wet = isWet(pp, mm);
     const ik = iconKey(H.weather_code?.[j], isDayAt(H, D, j), mm, H.wind_speed_10m?.[j]);
