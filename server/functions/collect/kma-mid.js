@@ -127,6 +127,12 @@ export function midItem(text) {
     if (/SERVICE_KEY_IS_NOT_REGISTERED|SERVICE ?KEY|UNREGISTERED|NOT_REGISTERED|SERVICE_ACCESS_DENIED|ACCESS DENIED|Unauthorized|등록되지 않은/i.test(s)) return { error: "kma_mid_not_registered" };
     return { error: "kma_mid_non_json", detail: s.slice(0, 300) };
   }
+  const oe = j?.OpenAPI_ServiceResponse?.cmmMsgHeader; // 공공데이터포털 게이트웨이 오류(JSON 모양)
+  if (oe) {
+    const rc = String(oe.returnReasonCode ?? "");
+    if (rc === "20" || rc === "30" || rc === "31" || rc === "32" || /NOT_REGISTERED|ACCESS_DENIED/i.test(String(oe.errMsg ?? ""))) return { error: "kma_mid_not_registered", detail: s.slice(0, 300) };
+    return { error: "kma_mid_gw_" + (rc || "err"), detail: s.slice(0, 300) };
+  }
   const hd = j?.response?.header;
   const code = hd?.resultCode;
   if (code !== "00") {

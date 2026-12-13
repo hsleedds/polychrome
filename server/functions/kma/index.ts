@@ -166,6 +166,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
   if (!(await rateOk(req, "kma", 120, 8000))) return json({ ok: false, error: "rate_limited" }, 429, h);
   const KEY = Deno.env.get("KMA_KEY");
+  const MID_KEY = Deno.env.get("KMA_MID_KEY") || KEY; // 중기예보가 다른 인증키(프로젝트 키)로 승인된 경우
   if (!KEY) return json({ ok: false, error: "not_configured" }, 500, h);
   const url = new URL(req.url), lat = +(url.searchParams.get("lat") || ""), lon = +(url.searchParams.get("lon") || "");
   if (!isFinite(lat) || !isFinite(lon) || lat < 32 || lat > 39.5 || lon < 124 || lon > 132) return json({ ok: false, error: "out_of_korea" }, 400, h);
@@ -177,13 +178,13 @@ Deno.serve(async (req) => {
   try {
     const { data: c } = await db.from("kma_cache").select("body,fetched_at").eq("k", ck).maybeSingle();
     if (c && Date.now() - new Date(c.fetched_at).getTime() < TTL_MIN * 60e3) {
-      const m = wantMid ? await getMid(db, KEY, lat, lon).catch((e: Error) => ({ mid: null, midError: "kma_mid_throw", midDetail: String(e?.message || e).slice(0, 200) })) : { mid: null };
+      const m = wantMid ? await getMid(db, MID_KEY!, lat, lon).catch((e: Error) => ({ mid: null, midError: "kma_mid_throw", midDetail: String(e?.message || e).slice(0, 200) })) : { mid: null };
       return json({ ok: true, cached: true, ...c.body, ...m }, 200, h);
     }
   } catch { /* 캐시 실패는 무시 */ }
   try {
     const now = new Date(), bv = baseVilage(now), bu = baseUltra(now), bn = baseNcst(now);
-    const midP = wantMid ? getMid(db, KEY, lat, lon).catch((e: Error) => ({ mid: null, midError: "kma_mid_throw", midDetail: String(e?.message || e).slice(0, 200) })) : noMid();
+    const midP = wantMid ? getMid(db, MID_KEY!, lat, lon).catch((e: Error) => ({ mid: null, midError: "kma_mid_throw", midDetail: String(e?.message || e).slice(0, 200) })) : noMid();
     const [vil, ult, ncs] = await Promise.all([
       call("getVilageFcst", KEY, bv, nx, ny, 1500),
       call("getUltraSrtFcst", KEY, bu, nx, ny, 100).catch(() => []),
