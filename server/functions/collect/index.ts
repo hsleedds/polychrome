@@ -378,7 +378,7 @@ async function jobGlobal(db: ReturnType<typeof sb>, list: typeof STATIONS, t0: n
 // 지점마다 가장 가까운 기온 도시와 그 육상 구역을 쓴다. 같은 구역·도시는 한 번만 부른다(구역 10 + 도시 약 30 요청).
 // 최신 발표가 아직 없으면(03) 그 전 발표로. 같은 발표는 on conflict 로 걸러짐 → 하루 여러 번 불러도 안전.
 async function jobMid(db: ReturnType<typeof sb>, list: typeof STATIONS, tmFcArg: string | null, t0: number) {
-  const KEY = Deno.env.get("KMA_KEY"); if (!KEY) throw new Error("not_configured");
+  const KEY = (Deno.env.get("KMA_MID_KEY") || Deno.env.get("KMA_KEY") || "").trim(); if (!KEY) throw new Error("not_configured"); // 중기는 HS 계정 키(12-13)
   const near = new Map(list.map((s) => [s.stn, nearestMid(s.lat, s.lon)]));
   const lands = [...new Set([...near.values()].filter(Boolean).map((n) => n!.land.regId))];
   const tas = [...new Set([...near.values()].filter(Boolean).map((n) => n!.ta.code))];

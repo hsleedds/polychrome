@@ -123,7 +123,10 @@ Deno.serve(async (req) => {
   const h = cors(req.headers.get("origin"));
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
   if (!(await cronOk(req))) return json({ ok: false, error: "forbidden" }, 403, h);
-  const KEY = Deno.env.get("KMA_KEY"); if (!KEY) return json({ ok: false, error: "not_configured" }, 500, h);
+  const url0 = new URL(req.url);
+  // 키: 기본은 HS 계정 키(KMA_MID_KEY, 12-13) → 없으면 KMA_KEY. ?key=main 이면 KMA_KEY 먼저(시험용)
+  const KEY = (url0.searchParams.get("key") === "main" ? (Deno.env.get("KMA_KEY") || Deno.env.get("KMA_MID_KEY")) : (Deno.env.get("KMA_MID_KEY") || Deno.env.get("KMA_KEY")) || "").trim();
+  if (!KEY) return json({ ok: false, error: "not_configured" }, 500, h);
   const url = new URL(req.url), t0 = Date.now();
   const yest = kstDate(new Date(Date.now() - 86400e3));
   let to = ymd(yest), from = to;
