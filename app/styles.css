@@ -1,6 +1,6 @@
 /* Polychrome — 밝은 남색 바탕 + 절제된 무지개 포인트. 라이트/다크 자동. */
 :root {
-  --bg: #f4f6fb; --card: #ffffff; --text: #14213d; --muted: #55627f; --line: #e1e6f1;
+  --bg: #f7f6f2; --card: #ffffff; --text: #111111; --muted: #555555; --line: #e2e0d8; /* 밝은 모드 시안(HS 12-10 노안 기준) */
   --navy: #1d3a8a; --navy-2: #2a50b8; --on-navy: #ffffff; --on-navy-muted: #c9d5f5;
   --rain: #1f6fe5; --rain-soft: #e5efff; --sun: #f5a524; --snow: #3fb6e0; --bolt: #ff7a1a; --moon: #f0c75a;
   --good: #1f9d55; --moderate: #2a7fd4; --bad: #e07a12; --verybad: #d03b3b;
