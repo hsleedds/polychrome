@@ -19,11 +19,13 @@ import { renderQuake } from "./ui/quake.js";
 import { renderAccuracy } from "./ui/admin.js";
 import { gate } from "./ui/adgate.js";
 import { setOmProxy } from "./om-proxy.js";
+import { applyTheme } from "./theme.js";
 import { toast } from "./ui/dom.js";
 import { icon } from "./icons.js";
 
 try { window.RC_VERSION = APP_VERSION; } catch { /* 오류 기록(app/errlog.js)에 판 번호 */ }
 const store = createStore(safeStorage(typeof localStorage !== "undefined" ? localStorage : null), navigator.language);
+try { applyTheme(store.get().theme); } catch { /* */ }
 // SPEC 12 예보 출처: 설정이 바뀌면 데이터 계층에 바로 반영 (캐시 키에 출처 서명이 들어가 새로 불러옴)
 setSourcePref(store.get().fsrc);
 store.subscribe((s) => setSourcePref(s.fsrc));

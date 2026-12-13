@@ -1,4 +1,5 @@
 /* 설정: 내 지역 · 화면 구성 · 언어 · 단위 · 출처 · 관리자 상태 */
+import { applyTheme } from "../theme.js";
 import { t, cityName } from "../i18n.js";
 import { flagRow } from "./lang-flags.js";
 import { esc, header, toast, actionSheet } from "./dom.js";
@@ -70,6 +71,7 @@ export function renderSettings(root, ctx) {
     <section class="card"><h3 class="card-h">${esc(t("set.layout"))}</h3>${seg("layout", s.layout, [["B", t("set.layoutB")], ["A", t("set.layoutA")]])}<p class="muted tiny">${esc(t("set.layoutHint"))}</p></section>
     ${fsrcSectionHTML(s.fsrc, flag("pro_gate"), flag("kma_mid"))}
     <section class="card"><h3 class="card-h">${esc(t("set.lang"))}</h3>${flagRow(s.lang)}</section>
+    <section class="card"><h3 class="card-h">${esc(t("set.theme"))}</h3>${seg("theme", s.theme || "auto", [["auto", t("set.themeAuto")], ["light", t("set.themeLight")], ["dark", t("set.themeDark")]])}</section>
     <section class="card"><h3 class="card-h">${esc(t("set.units"))}</h3>${seg("units", s.units, [["metric", "°C · mm · m/s"], ["imperial", "°F · in · mph"]])}</section>
     <section class="card"><h3 class="card-h">${esc(t("set.attribution"))}</h3><ul class="attr">${ATTRIBUTION.map((a) => `<li><a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(t("attr." + a.key))}</a><small class="muted">${esc(t("attr." + a.key + ".note"))}</small></li>`).join("")}</ul></section>
     ${errSectionHTML(errLog()?.list() || [], !!s.admin)}
@@ -100,6 +102,7 @@ export function renderSettings(root, ctx) {
       const k = b.dataset.set, v = b.dataset.v;
       if (k === "layout") ctx.store.setLayout(v);
       if (k === "units") ctx.store.setUnits(v);
+      if (k === "theme") { ctx.store.setTheme(v); applyTheme(v); }
       if (k === "lang") { ctx.store.setLang(v); await ctx.applyLang(); }
       ctx.pagerIdx = null;
       ctx.rerender();

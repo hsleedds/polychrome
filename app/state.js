@@ -25,6 +25,7 @@ export function defaults(navLang) {
     cities: [{ ...DEFAULT_CITY }],
     mainId: DEFAULT_CITY.id,
     layout: "B",
+    theme: "auto", // 화면 밝기: auto(폰 설정 따름) · light · dark (HS 12-13)
     lang,
     units: /^en-(US|LR|MM)\b/i.test(navLang || "") ? "imperial" : "metric",
     auroraCities: DEFAULT_AURORA_CITIES.map((c) => ({ ...c })),
@@ -57,6 +58,7 @@ export function sanitize(raw, navLang) {
   }
   s.mainId = s.cities.some((c) => c.id === raw.mainId) ? raw.mainId : s.cities[0].id;
   if (raw.layout === "A" || raw.layout === "B") s.layout = raw.layout;
+  if (raw.theme === "auto" || raw.theme === "light" || raw.theme === "dark") s.theme = raw.theme;
   if (isLang(raw.lang)) s.lang = raw.lang;
   if (raw.units === "metric" || raw.units === "imperial") s.units = raw.units;
   if (Array.isArray(raw.auroraCities)) {
@@ -104,6 +106,7 @@ export function createStore(storage, navLang) {
     },
     setLayout(v) { if (v === "A" || v === "B") { s = { ...s, layout: v }; save(); } },
     setLang(v) { if (isLang(v)) { s = { ...s, lang: v }; save(); } },
+    setTheme(v) { if (v === "auto" || v === "light" || v === "dark") { s = { ...s, theme: v }; save(); } },
     setUnits(v) { if (v === "metric" || v === "imperial") { s = { ...s, units: v }; save(); } },
     addAurora(c) {
       if (!validCity(c)) return "invalid";
