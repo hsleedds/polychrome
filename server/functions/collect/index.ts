@@ -66,7 +66,7 @@ const MAX_LEAD_H = 72;      // 시간별 저장 한도
 const OM_DAYS = 11;         // Open-Meteo 요청 일수(오늘 포함) → 리드 10일까지 날 단위 묶음
 const MAX_LEAD_D = 10;
 const BUDGET_MS = 130_000; // Edge Function 한도(약 150초) 안에서 끝내기
-const CHUNK = 6;            // 동시에 처리할 지점 수
+const CHUNK = 3;            // 동시에 처리할 지점 수 (12-13: 6이면 Open-Meteo 429 → 3)
 
 const ORIGINS = ["https://hsleedds.github.io"];
 function cors(origin: string | null) {
