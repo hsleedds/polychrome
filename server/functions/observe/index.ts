@@ -68,9 +68,17 @@ async function safeEq(a: string, b: string) {
   for (let i = 0; i < u.length; i++) d |= u[i] ^ v[i];
   return d === 0;
 }
+/* cron 인증: ADMIN_TOKEN(Secret) 또는 DB private_config.cron_token(서버 안에서만 쓰는 값 — pg_cron이 보냄) 중 하나와 같으면 통과 (12-13) */
 async function cronOk(req: Request) {
-  const want = Deno.env.get("ADMIN_TOKEN"), got = req.headers.get("x-cron-token") || "";
-  return !!want && !!got && (await safeEq(got, want));
+  const got = req.headers.get("x-cron-token") || "";
+  if (!got) return false;
+  const want = Deno.env.get("ADMIN_TOKEN");
+  if (want && (await safeEq(got, want))) return true;
+  try {
+    const c = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+    const { data } = await c.from("private_config").select("value").eq("key", "cron_token").maybeSingle();
+    return !!data?.value && (await safeEq(got, String(data.value)));
+  } catch { return false; }
 }
 
 const num = (x: unknown) => (x == null || String(x).trim() === "" ? null : (isFinite(+(x as number)) ? +(x as number) : null));
