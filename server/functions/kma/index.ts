@@ -121,7 +121,7 @@ async function getMid(db: any, KEY: string, lat: number, lon: number): Promise<{
     if (e && Date.now() - new Date(e.fetched_at).getTime() < MID_ERR_MIN * 60e3) return { mid: null, midError: e.body?.error || "kma_mid_err" };
   } catch { /* 무시 */ }
   const tries = [latestTmFc(new Date())]; tries.push(prevTmFc(tries[0]));
-  let lastErr = "kma_mid_err";
+  let lastErr = "kma_mid_err", lastDetail = "";
   for (const tmFc of tries) {
     const ck = `mid:${near.land.regId}:${near.ta.code}:${tmFc}`;
     try {
@@ -133,7 +133,7 @@ async function getMid(db: any, KEY: string, lat: number, lon: number): Promise<{
       if (L.error === "kma_mid_not_registered" || T.error === "kma_mid_not_registered") { lastErr = "kma_mid_not_registered"; break; }
       const noData = L.error === "kma_mid_no_data" || T.error === "kma_mid_no_data";
       if (noData && tmFc === tries[0]) { lastErr = "kma_mid_no_data"; continue; } // 최신 발표가 아직 → 그 전 발표
-      if (L.error && T.error) { lastErr = L.error; break; }
+      if (L.error && T.error) { lastErr = L.error; lastDetail = String(L.detail || T.detail || "").replace(/serviceKey=[^&"\s]+/gi, "serviceKey=***"); break; }
       const rows = parseMid(L.item, T.item, tmFc);
       if (!rows.length) { lastErr = "kma_mid_no_data"; continue; }
       const mid = { tmFc, issued: `${tmFc.slice(0, 4)}-${tmFc.slice(4, 6)}-${tmFc.slice(6, 8)}T${tmFc.slice(8, 10)}:${tmFc.slice(10, 12)}`,
@@ -141,10 +141,10 @@ async function getMid(db: any, KEY: string, lat: number, lon: number): Promise<{
         partial: L.error || T.error || undefined };
       if (!mid.partial) { try { await db.from("kma_cache").upsert({ k: ck, body: mid, fetched_at: new Date().toISOString() }); } catch { /* 무시 */ } }
       return { mid };
-    } catch (e) { lastErr = "kma_mid_" + (((e as Error).name === "TimeoutError") ? "timeout" : "fetch"); break; }
+    } catch (e) { lastErr = "kma_mid_" + (((e as Error).name === "TimeoutError") ? "timeout" : "fetch"); lastDetail = String((e as Error).message || "").slice(0, 200); break; }
   }
   if (lastErr === "kma_mid_not_registered") try { await db.from("kma_cache").upsert({ k: "mid:err", body: { error: lastErr }, fetched_at: new Date().toISOString() }); } catch { /* 무시 */ }
-  return { mid: null, midError: lastErr };
+  return { mid: null, midError: lastErr, midDetail: lastDetail || undefined } as any;
 }
 
 /* 보안(M3): 호출 횟수 제한 — IP별 1시간 + 전체 하루 상한. SQL 12의 hit_rate 사용. 표가 없으면 제한 없이 통과 */
@@ -177,13 +177,13 @@ Deno.serve(async (req) => {
   try {
     const { data: c } = await db.from("kma_cache").select("body,fetched_at").eq("k", ck).maybeSingle();
     if (c && Date.now() - new Date(c.fetched_at).getTime() < TTL_MIN * 60e3) {
-      const m = wantMid ? await getMid(db, KEY, lat, lon).catch(() => ({ mid: null, midError: "kma_mid_err" })) : { mid: null };
+      const m = wantMid ? await getMid(db, KEY, lat, lon).catch((e: Error) => ({ mid: null, midError: "kma_mid_throw", midDetail: String(e?.message || e).slice(0, 200) })) : { mid: null };
       return json({ ok: true, cached: true, ...c.body, ...m }, 200, h);
     }
   } catch { /* 캐시 실패는 무시 */ }
   try {
     const now = new Date(), bv = baseVilage(now), bu = baseUltra(now), bn = baseNcst(now);
-    const midP = wantMid ? getMid(db, KEY, lat, lon).catch(() => ({ mid: null, midError: "kma_mid_err" })) : noMid();
+    const midP = wantMid ? getMid(db, KEY, lat, lon).catch((e: Error) => ({ mid: null, midError: "kma_mid_throw", midDetail: String(e?.message || e).slice(0, 200) })) : noMid();
     const [vil, ult, ncs] = await Promise.all([
       call("getVilageFcst", KEY, bv, nx, ny, 1500),
       call("getUltraSrtFcst", KEY, bu, nx, ny, 100).catch(() => []),
