@@ -166,7 +166,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: h });
   if (!(await rateOk(req, "kma", 120, 8000))) return json({ ok: false, error: "rate_limited" }, 429, h);
   const KEY = Deno.env.get("KMA_KEY");
-  const MID_KEY = Deno.env.get("KMA_MID_KEY") || KEY; // 중기예보가 다른 인증키(프로젝트 키)로 승인된 경우
+  const MID_KEY = (Deno.env.get("KMA_MID_KEY") || KEY || "").trim(); // 중기예보가 다른 인증키로 승인된 경우(앞뒤 공백 제거)
+  const midHint = { midKeySrc: Deno.env.get("KMA_MID_KEY") ? "KMA_MID_KEY" : "KMA_KEY", midKeyHint: MID_KEY.slice(0, 3) + "…(" + MID_KEY.length + ")" }; // 진단용: 앞 3글자·길이만
   if (!KEY) return json({ ok: false, error: "not_configured" }, 500, h);
   const url = new URL(req.url), lat = +(url.searchParams.get("lat") || ""), lon = +(url.searchParams.get("lon") || "");
   if (!isFinite(lat) || !isFinite(lon) || lat < 32 || lat > 39.5 || lon < 124 || lon > 132) return json({ ok: false, error: "out_of_korea" }, 400, h);
@@ -179,7 +180,7 @@ Deno.serve(async (req) => {
     const { data: c } = await db.from("kma_cache").select("body,fetched_at").eq("k", ck).maybeSingle();
     if (c && Date.now() - new Date(c.fetched_at).getTime() < TTL_MIN * 60e3) {
       const m = wantMid ? await getMid(db, MID_KEY!, lat, lon).catch((e: Error) => ({ mid: null, midError: "kma_mid_throw", midDetail: String(e?.message || e).slice(0, 200) })) : { mid: null };
-      return json({ ok: true, cached: true, ...c.body, ...m }, 200, h);
+      return json({ ok: true, cached: true, ...c.body, ...m, ...(m.midError ? midHint : {}) }, 200, h);
     }
   } catch { /* 캐시 실패는 무시 */ }
   try {
@@ -192,7 +193,8 @@ Deno.serve(async (req) => {
     ]);
     const body = { nx, ny, base: { vilage: bv, ultra: bu }, ...build(vil, ult, ncs), source: "기상청 동네예보" };
     try { await db.from("kma_cache").upsert({ k: ck, body, fetched_at: new Date().toISOString() }); } catch { /* ignore */ }
-    return json({ ok: true, ...body, ...(await midP) }, 200, h);
+    const mm: any = await midP;
+    return json({ ok: true, ...body, ...mm, ...(mm.midError ? midHint : {}) }, 200, h);
   } catch (e) {
     return json({ ok: false, error: String((e as Error).message || e) }, 502, h);
   }
