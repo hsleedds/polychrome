@@ -92,8 +92,7 @@ function render() {
   try {
     if (top === "weather") {
       renderWeather(el, ctx);
-      el.classList.add("has-lang");
-      mountLangButton(el, store.get().lang, async (v) => { store.setLang(v); await ctx.applyLang(); ctx.pagerIdx = null; render(); });
+      /* 람스식(HS 12-13): 날씨 화면의 국기 버튼은 뺌 — 언어는 설정에서 */
     }
     else if (top === "city" && parts[1]) renderDetail(el, ctx, parts[1], parts[2] === "day" ? parts[3] : null);
     else if (top === "add") renderSearch(el, ctx, parts[1] === "aurora" ? "aurora" : "weather");

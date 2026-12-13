@@ -724,3 +724,45 @@ ul.plain { margin: 0; padding-left: 18px; font-size: 14px; }
 .rw-haz.rw-snow, .rw-haz.rw-ice { background: color-mix(in srgb, var(--verybad) 16%, var(--card)); border-left-color: var(--verybad); }
 .rw-haz.rw-fog { background: color-mix(in srgb, var(--bad) 14%, var(--card)); border-left-color: var(--bad); }
 .rw-more summary { cursor: pointer; font-size: 13px; color: var(--muted); }
+
+/* ==== 람스·아이브식 단순화 (HS 12-13 시안 확인) ====
+ * 색 2가지(글자 검정/흰색 + 비 파랑), 그라데이션·무지개·그림자 없음, 칸은 얇은 선으로, 폰 기본 글꼴.
+ * 글자 크기·굵기는 줄이지 않음(노안 기준 HS 12-10). 큰 기온은 보통 굵기. */
+:root { --bg: #f7f6f2; --card: #ffffff; --text: #111111; --muted: #5c5c5c; --line: #e2e0d8; --rain: #1f6fd1; --rain-soft: #e8f0fb;
+  --panel: transparent; --rainbow: var(--text); --radius: 0px; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0e0f11; --card: #17181b; --text: #f2f2f2; --muted: #9a9a9a; --line: #2a2c30; --rain: #5aa2ff; --rain-soft: #16263d; --panel: transparent; }
+}
+body { font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; letter-spacing: 0; }
+.tabs { background: var(--bg); border-top: 1px solid var(--line); }
+.tabs::before { display: none; }
+.tabs a.on { color: var(--text); }
+@media (prefers-color-scheme: dark) { .tabs a.on { color: var(--text); } }
+.dot-b.on::after { background: var(--text); }
+.card { background: transparent; box-shadow: none; border-radius: 0; padding: 14px 4px; margin: 0; border-top: 1px solid var(--line); }
+.card-h { font-weight: 500; }
+.rain-card { box-shadow: none; }
+.rain-card .card-h { color: var(--text); }
+/* 메인 카드: 바탕 없이 화면 위에 바로 */
+.main-card, .main-card.skel { background: transparent !important; color: var(--text); --muted: var(--muted); --occ: var(--bg); border-radius: 0; padding: 4px 4px 14px; }
+.main-card::before { display: none; }
+.main-card.skel .spin { border-color: var(--line); border-top-color: var(--text); }
+.mc-temp { font-size: 68px; font-weight: 400; letter-spacing: -0.03em; }
+.mc-cond { font-weight: 500; }
+.mc-feel, .mc-hl, .mc-line, .strip .st-t, .mc-src { color: var(--muted); }
+.mc-line.wet { color: var(--text); } .mc-line.wet .ico, .strip li.wet .ico { color: var(--rain); }
+.main-card .air-good, .main-card .air-moderate, .main-card .air-bad, .main-card .air-verybad { color: var(--text); }
+.strip { border-top: 1px solid var(--line); }
+.strip li.src-chg { box-shadow: inset 1px 0 0 var(--line); }
+.accent .ico .c-sun, .accent .ico .c-rain, .accent .ico .c-snow, .accent .ico .c-bolt, .accent .ico .c-moon { stroke: currentColor; }
+.ico .moon-lit, .accent .ico .moon-lit { fill: currentColor; fill-opacity: .25; }
+.star { color: var(--text); } .star .ico path { fill: var(--text); stroke: var(--text); }
+.page-head h2 { font-weight: 500; }
+/* 7일: 기온 막대는 한 색 */
+.range { height: 3px; border-radius: 2px; }
+.range i { background: var(--text) !important; border-radius: 2px; }
+.dr-hi { font-weight: 500; }
+.dr-src { color: var(--muted); }
+.day-row.wet .dr-rain b { font-weight: 500; font-size: 14px; }
+.rc-bars i.wet { background: var(--rain); }
+.dot.gold, .dot.blue, .dot.glow, .dot.night { background: var(--muted); }

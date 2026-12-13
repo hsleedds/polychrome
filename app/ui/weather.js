@@ -84,11 +84,13 @@ export function asPublishedNote() { return ownForecast() ? "" : `<p class="as-pu
 /** own_forecast off: 주 예보 값 그대로 + 출처, 기관 집계 「N곳 중 M곳」 */
 function rainLineRaw(vm, units) {
   const r = vm.r24, a = vm.agency, src = srcRunsText(vm, vm.i, vm.i + 24);
+  const srcBelow = Array.isArray(vm.H?.src); // 카드 아래 출처 줄(mc-src)이 있으면 여기선 출처를 빼기
   const cnt = a && a.n >= 2 ? ` · ${esc(t("models.agree", { n: a.n, m: a.m }))}` : "";
   const ic = icon("umbrella", { cls: "sm" });
   if (!r) return cnt ? `<div class="mc-line rain">${ic}<span class="mc-txt">${cnt.slice(3)}</span></div>` : "";
-  if (!r.wet && (r.maxProb ?? 0) < 20) return `<div class="mc-line rain">${ic}<span class="mc-txt">${esc(t("rain.line.noneSrc", { src }))}${cnt}</span></div>`;
-  return `<div class="mc-line rain${r.wet ? " wet" : ""}">${ic}<span class="mc-txt">${esc(t("rain.line.probSrc", { prob: Math.round(r.maxProb ?? 0), src }))}${r.totalMm > 0 ? " · " + esc(precip(r.totalMm, units)) : ""}${cnt}</span></div>`;
+  /* 람스식(HS 12-13): 출처는 카드 아래 한 줄(mc-src)에만 — 여기서는 빼기 */
+  if (!r.wet && (r.maxProb ?? 0) < 20) return `<div class="mc-line rain">${ic}<span class="mc-txt">${esc(srcBelow ? t("rain.line.none") : t("rain.line.noneSrc", { src }))}${cnt}</span></div>`;
+  return `<div class="mc-line rain${r.wet ? " wet" : ""}">${ic}<span class="mc-txt">${esc(srcBelow ? t("rain.line.prob", { prob: Math.round(r.maxProb ?? 0) }) : t("rain.line.probSrc", { prob: Math.round(r.maxProb ?? 0), src }))}${r.totalMm > 0 ? " · " + esc(precip(r.totalMm, units)) : ""}${cnt}</span></div>`;
 }
 
 export function rainLine(vm, units) {
@@ -100,7 +102,7 @@ export function rainLine(vm, units) {
   }
   if (!r) return "";
   if (!r.wet && (r.maxProb ?? 0) < 20) return `<div class="mc-line rain">${icon("umbrella", { cls: "sm" })} ${esc(t("rain.line.none"))}</div>`;
-  return `<div class="mc-line rain${r.wet ? " wet" : ""}">${icon("umbrella", { cls: "sm" })} ${esc(t("rain.line.prob", { prob: Math.round(r.maxProb ?? 0) }))}${r.totalMm > 0 ? " · " + esc(precip(r.totalMm, units)) : ""}</div>`;
+  return `<div class="mc-line rain${r.wet ? " wet" : ""}">${icon("umbrella", { cls: "sm" })} ${esc(srcBelow ? t("rain.line.prob", { prob: Math.round(r.maxProb ?? 0) }) : t("rain.line.probSrc", { prob: Math.round(r.maxProb ?? 0), src }))}${r.totalMm > 0 ? " · " + esc(precip(r.totalMm, units)) : ""}</div>`;
 }
 
 function mainIcon(vm, cls = "xl") {
@@ -145,7 +147,7 @@ export function dailyHTML(vm, units, cityId) {
     rows.push(`<li><a class="day-row${wet ? " wet" : ""}" href="#/city/${esc(cityId)}/day/${ymd}" aria-label="${esc(t("a11y.day", { day: dayLabel(ymd, vm.today, lang()) }))}">
       <span class="dr-d">${esc(dayLabel(ymd, vm.today, lang()))}${srcTag}</span>
       ${icon(iconKey(D.weather_code?.[d], true, (ps || 0) / 10), { cls: "md" })}
-      <span class="dr-rain">${pp != null ? `<b>${esc(pct(pp))}</b>` : ""}${ps > 0 ? `<small>${esc(precip(ps, units))}</small>` : ""}</span>
+      <span class="dr-rain">${pp != null && (pp >= 10 || wet) ? `<b>${esc(pct(pp))}</b>` : `<span aria-hidden="true">—</span>`}${ps >= 0.1 ? `<small>${esc(precip(ps, units))}</small>` : ""}</span>
       <span class="dr-lo">${esc(temp(mins[k], units))}</span>
       <span class="range"><i style="left:${(a * 100).toFixed(1)}%;width:${(w * 100).toFixed(1)}%;${bg}"></i></span>
       <span class="dr-hi">${esc(temp(maxs[k], units))}</span></a></li>`);
@@ -207,7 +209,7 @@ export function lightCardHTML(vm, units) {
   }
   const nc = nightCloud(vm.H, vm.today);
   if (nc != null) rows.push(`<div class="lc-row"><span class="dot night"></span><span>${esc(t("light.nightCloud"))}</span><b>${esc(pct(nc))}</b>${ownForecast() ? "" : `<small class="muted">${esc(t("light.srcParen", { src: srcName(cloudSrc(vm.res)) }))}</small>`}</div>`);
-  return `<section class="card light-card"><h3 class="card-h">${esc(t("light.title"))} <small class="muted">${esc(label)}</small></h3>${rows.join("")}${hasSky() ? "" : `<p class="muted tiny">${esc(t("light.approx"))}</p>`}</section>`;
+  return `<section class="card light-card"><h3 class="card-h">${esc(t("light.title"))}${label === t("light.today") ? "" : ` <small class="muted">${esc(label)}</small>`}</h3>${rows.join("")}${hasSky() ? "" : `<p class="muted tiny">${esc(t("light.approx"))}</p>`}</section>`;
 }
 
 /** 아래 카드: 48시간 안 비면 비 카드 먼저, 그 밖엔 오늘의 빛. 초미세먼지 나쁨 이상이면 줄 추가 */
