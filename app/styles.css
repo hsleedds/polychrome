@@ -759,8 +759,10 @@ body { font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Got
 .star { color: var(--text); } .star .ico path { fill: var(--text); stroke: var(--text); }
 .page-head h2 { font-weight: 500; }
 /* 7일: 기온 막대는 한 색 */
-.range { height: 3px; border-radius: 2px; }
-.range i { background: var(--text) !important; border-radius: 2px; }
+/* 기본 선 2px, 그날 최저~최고 구간은 3배(6px) 굵게 (HS 12-13) */
+.range { height: 6px; border-radius: 0; background: transparent; }
+.range::before { content: ""; position: absolute; left: 0; right: 0; top: 2px; height: 2px; border-radius: 1px; background: var(--line); }
+.range i { background: var(--text) !important; border-radius: 3px; top: 0; bottom: 0; }
 .dr-hi { font-weight: 500; }
 .dr-src { color: var(--muted); }
 .day-row.wet .dr-rain b { font-weight: 500; font-size: 14px; }
