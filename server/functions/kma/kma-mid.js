@@ -115,7 +115,7 @@ export const addDaysYmd = (ymd, n) => new Date(Date.parse(ymd + "T00:00:00Z") + 
 /** 요청 주소. op: 'getMidLandFcst' | 'getMidTa'. key = 공공데이터포털 일반 인증키(Decoding) */
 export function midUrl(op, key, regId, tmFc) {
   if (op !== "getMidLandFcst" && op !== "getMidTa") throw new Error("kma_mid_bad_op");
-  return `${MID_BASE}${op}?serviceKey=${encodeURIComponent(key)}&pageNo=1&numOfRows=10&dataType=JSON&regId=${encodeURIComponent(regId)}&tmFc=${tmFc}`;
+  return `${MID_BASE}${op}?serviceKey=${/%[0-9A-F]{2}/i.test(key) ? key : encodeURIComponent(key)}&pageNo=1&numOfRows=10&dataType=JSON&regId=${encodeURIComponent(regId)}&tmFc=${tmFc}`;
 }
 
 /** 응답 본문(문자열) → 첫 item. 실패하면 {error}:
