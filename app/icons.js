@@ -21,15 +21,15 @@ export const ICONS = {
   "partly-night": `${SMALL_MOON}<path class="occ" d="${CLOUD_SMALL}"/>`,
   cloudy: `<path d="${CLOUD}"/>`,
   fog: `<path d="${CLOUD_UP}"/><path d="M4.5 18.5h15M7 21.5h10"/>`,
-  drizzle: `<path d="${CLOUD_UP}"/><path class="c-rain" d="M8 18.5v.01M12 18.5v.01M16 18.5v.01M10 21.5v.01M14 21.5v.01"/>`,
+  drizzle: `<path d="${CLOUD_UP}"/><path class="c-rain" d="M8.6 18.2l-.6 1.5M12.6 18.2l-.6 1.5M16.6 18.2l-.6 1.5M10.4 20.9l-.6 1.5M14.4 20.9l-.6 1.5"/>`,
   rain: `<path d="${CLOUD_UP}"/><path class="c-rain" d="M8.5 18l-1 2.8M12.5 18l-1 2.8M16.5 18l-1 2.8"/>`,
   "rain-heavy": `<path d="${CLOUD_UP}"/><path class="c-rain" d="M7.5 17.6l-1.6 4.2M11 17.6l-1.6 4.2M14.5 17.6l-1.6 4.2M18 17.6l-1.6 4.2"/>`,
   "showers-day": `${SHOWER_SUN}${occCloudUp}<path class="c-rain" d="M9.5 18l-1 2.8M14 18l-1 2.8"/>`,
   "showers-night": `${SHOWER_MOON}${occCloudUp}<path class="c-rain" d="M9.5 18l-1 2.8M14 18l-1 2.8"/>`,
-  // 눈(HS 12-14 「비와 헷갈림」): 구름 한가운데 눈 결정(여섯 갈래, 가운데 비움) — 비는 구름 아래 빗금, 눈은 구름 안 별 모양
-  snow: `<path d="${CLOUD}"/><path class="c-snow" d="M12 12.90L12 10.30M12.87 13.40L15.12 12.10M12.87 14.40L15.12 15.70M11.13 14.40L8.88 15.70M11.13 13.40L8.88 12.10M12 14.90L12 17.50"/>`,
-  // 진눈깨비: 구름 안 작은 눈 결정 + 구름 아래 빗금(눈 + 비)
-  sleet: `<path d="${CLOUD_UP}"/><path class="c-snow" d="M12 9.65L12 7.80M12.65 10.03L14.25 9.10M12.65 10.78L14.25 11.70M11.35 10.78L9.75 11.70M11.35 10.03L9.75 9.10M12 11.15L12 13"/><path class="c-rain" d="M8.5 18l-1 2.8M16.5 18l-1 2.8"/>`,
+  // 규칙(HS 12-14): 구름 아래 점 = 눈, 구름 아래 빗금 = 비(짧으면 이슬비), 구름 안 눈 결정 = 눈이 섞임
+  snow: `<path d="${CLOUD_UP}"/><path class="c-snow" d="M12 9.65L12 7.80M12.65 10.03L14.25 9.10M12.65 10.78L14.25 11.70M11.35 10.78L9.75 11.70M11.35 10.03L9.75 9.10M12 11.15L12 13"/><path class="c-snow" d="M8 18.5v.01M12 18.5v.01M16 18.5v.01M10 21.5v.01M14 21.5v.01"/>`,
+  // 진눈깨비: 구름 안 눈 결정 + 아래 빗금·점(비 + 눈)
+  sleet: `<path d="${CLOUD_UP}"/><path class="c-snow" d="M12 9.65L12 7.80M12.65 10.03L14.25 9.10M12.65 10.78L14.25 11.70M11.35 10.78L9.75 11.70M11.35 10.03L9.75 9.10M12 11.15L12 13"/><path class="c-rain" d="M8.5 18l-1 2.8M16.5 18l-1 2.8"/><path class="c-snow" d="M12 19.4v.01"/>`,
   thunder: `<path d="${CLOUD_UP}"/><path class="c-bolt" d="M12.6 14.6l-2.2 3.6h3.2l-2.2 3.6"/>`,
   wind: `<path d="M5 8h8.5a2.5 2.5 0 1 0-2.34-3.24M3 12h15.5a2.5 2.5 0 1 1-2.34 3.24M4 16h5.5a2.5 2.5 0 1 1-2.34 3.24"/>`,
   /* ---- UI ---- */
