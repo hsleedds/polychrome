@@ -304,7 +304,7 @@ test("상세 시간별·비 카드: 구분선 없이 출처 한 줄", async () =
   const { rainCardHTML } = await import("../app/ui/weather.js");
   vm.r48 = { start: wx.hourly.time[i + 1], end: null, totalMm: 0, maxProb: 50, wet: true };
   assert.match(rainCardHTML(vm, "metric"), /기상청 초단기 → ECMWF 예보 기준/);
-  assert.match(rainCardHTML(vm, "metric"), / chg"/);
+  assert.doesNotMatch(rainCardHTML(vm, "metric"), / chg"/, "출처 바뀜 표시는 흠집처럼 보여 뺌(12-15)");
   await setLang("en");
   assert.match(rainCardHTML(vm, "metric"), /KMA nowcast → ECMWF/);
   assert.match(hourCols(vm, i, i + 24, "metric"), /KMA nowcast → ECMWF/);

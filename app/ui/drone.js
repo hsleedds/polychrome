@@ -3,7 +3,7 @@
  * 3) 비행 날씨(Open-Meteo 시간별 값 그대로 + 출처, 「내 기준」 바람만 색칠)  4) 나라별 규정(data/drone/rules.json)
  * 5) 3D 드론 시점 → 해·달 맞추기(#/shoot/silhouette)의 드론 보기로.
  * 「비행 가능」·「비행하기 좋음」 같은 판정 문구는 쓰지 않는다. */
-import { t, lang, cityName } from "../i18n.js";
+import { t, lang, cityName, dataLang } from "../i18n.js";
 import { esc, header } from "./dom.js";
 import { viaOm } from "../om-proxy.js";
 import { icon } from "../icons.js";
@@ -137,6 +137,32 @@ export function renderDrone(root, ctx) {
     $("#dr-limit").value = P.limit;
   }
 
+  /* 공역 판정 모듈(drone-zones.js)은 한국어 문장을 돌려줌 → 한국어가 아니면 영어로 바꿔 보여 줌(12-15 가상 시험: 영어 화면에 한국어 118단어) */
+  const EN_LEVEL = { prohibited: "No-fly zone", restricted: "Restricted zone", control: "Control zone — flight approval needed", caution: "Conditions needing approval", none: "Not in a known no-fly or restricted zone", unknown: "Can't check — see the official guidance" };
+  const EN_TXT = [
+    [/^비행 승인과 항공촬영 허가는 별개입니다.*/, "Flight approval and aerial-photography permission are separate. To film you also need the Ministry of National Defense permit (apply on Drone One-stop)."],
+    [/^국립공원·문화재.*/, "National parks and heritage sites have their own rules on top of airspace rules."],
+    [/^야간 비행·가시권 밖 비행.*/, "Night flights and beyond-visual-line-of-sight flights need special approval. Never fly over crowds."],
+    [/^임시 비행금지\(NOTAM\).*/, "Temporary restrictions (NOTAM) aren't included. Check Drone One-stop before you fly."],
+    [/^정적 자료는 공항 관제권.*/, "Offline data covers only airport control zones, P-73 and P-518. Check Drone One-stop for nuclear-plant zones, R-areas and military airfields."],
+    [/^P-73 형상은.*/, "The P-73 shape is from the 2022-11-17 AIP and may have changed."],
+    [/^공역 서버에 연결하지 못해.*/, "Couldn't reach the airspace server, so offline data was used."],
+    [/^공역 자료를 불러오지 못했습니다.*/, "Couldn't load airspace data."],
+    [/^좌표가 올바르지 않습니다.*/, "Coordinates aren't valid."],
+    [/^이 나라의 공역은 앱에서 판정하지 않습니다.*/, "The app doesn't check airspace in this country. See the official guidance and map."],
+    [/^이 지역의 드론 규정 자료가 없습니다.*/, "No drone-rule data for this area. Check the national aviation authority."],
+    [/^150 m 이상 비행은 승인 필요$/, "Flights above 150 m need approval"],
+    [/^고도 제한 확인 필요$/, "Check the altitude limit"],
+    [/^요청 고도 (\d+) m \(지표면 기준\)$/, "Requested altitude $1 m (above ground)"],
+    [/^요청 고도 (\d+) m — .*/, "Requested altitude $1 m — check the national limit (e.g. 120 m / 400 ft)"],
+    [/^드론 원스톱 민원서비스.*/, "Drone One-stop (Korea) — flight approval and airspace map"],
+    [/^드론 원스톱 — 항공촬영.*/, "Drone One-stop — aerial photography permit (Ministry of Defense, separate from flight approval)"],
+    [/^AIP Korea \(정적 자료 (.*)\)$/, "AIP Korea (offline data $1)"],
+    [/^국토교통부 항공정보 \(VWorld\)$/, "MOLIT aeronautical data (VWorld)"],
+    [/^공식 안내 링크$/, "Official guidance links"],
+  ];
+  const enTxt = (x) => { if (x == null || dataLang() === "ko") return x; for (const [re, en] of EN_TXT) if (re.test(x)) return String(x).replace(re, en); return x; };
+
   /* ---- 2. 공역 ---- */
   async function paintZone() {
     const my = seq, el = $(".dr-zone");
@@ -146,20 +172,21 @@ export function renderDrone(root, ctx) {
     if (my !== seq || !root.isConnected) return;
     if (!r) { el.innerHTML = `<h3 class="card-h">${esc(t("dr.zone"))}</h3><p class="muted">${esc(t("dr.noData"))}</p>`; return; }
     const lv = r.level || "unknown";
-    const items = (r.items || []).map((it) => `<li><b>${esc(it.name)}</b>${it.distKm != null ? ` <small>${esc(t("dr.distKm", { km: it.distKm }))}</small>` : ""}${it.note ? `<br><small>${esc(it.note)}</small>` : ""}${it.source ? ` <a class="tiny" href="${esc(it.source)}" target="_blank" rel="noopener">${esc(t("dr.src"))}</a>` : ""}</li>`).join("");
-    const notes = (r.notes || []).map((n) => `<li>${esc(n)}</li>`).join("");
-    const links = (r.links || []).map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a></li>`).join("");
+    const en = dataLang() !== "ko";
+    const items = (r.items || []).map((it) => `<li><b>${esc(en ? it.name_en || enTxt(it.name) : it.name)}</b>${it.distKm != null ? ` <small>${esc(t("dr.distKm", { km: it.distKm }))}</small>` : ""}${it.note ? `<br><small>${esc(en ? it.note_en || enTxt(it.note) : it.note)}</small>` : ""}${it.source ? ` <a class="tiny" href="${esc(it.source)}" target="_blank" rel="noopener">${esc(t("dr.src"))}</a>` : ""}</li>`).join("");
+    const notes = (r.notes || []).map((n) => `<li>${esc(enTxt(n))}</li>`).join("");
+    const links = (r.links || []).map((l) => `<li><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(enTxt(l.label))} ↗</a></li>`).join("");
     const partial = r.coverage === "partial" ? `<p class="dr-partial">${esc(t("dr.partial"))}</p>` : "";
     const kr = r.country === "KR";
     el.innerHTML = `<h3 class="card-h">${esc(t("dr.zone"))}</h3>
-      <div class="dr-banner dr-lv-${esc(lv)}" role="status"><b>${esc(r.label || "")}</b>
-        <small>${esc(t("dr.zoneAt", { lat: P.lat.toFixed(4), lon: P.lon.toFixed(4), alt: P.alt }))}</small></div>
+      <div class="dr-banner dr-lv-${esc(lv)}" role="status"><b>${esc(en ? EN_LEVEL[lv] || r.label || "" : r.label || "")}</b>
+        <small>${P.name ? `${esc(P.name)} · ` : ""}${esc(t("dr.zoneAt", { lat: P.lat.toFixed(4), lon: P.lon.toFixed(4), alt: P.alt }))}</small></div>
       ${partial}
       ${kr ? `<div class="dr-two"><button type="button" data-guide="approval"><b>${esc(t("dr.approval"))} ›</b><small>${esc(t("dr.approvalNote"))}</small></button><button type="button" data-guide="photo"><b>${esc(t("dr.photo"))} ›</b><small>${esc(t("dr.photoNote"))}</small></button></div>` : `<button type="button" class="btn dr-howto" data-cguide="${esc(r.country || "")}">${esc(t("dr.howtoCountry"))}</button>`}
       ${items ? `<ul class="dr-items">${items}</ul>` : ""}
       ${notes ? `<ul class="dr-notes tiny">${notes}</ul>` : ""}
       ${links ? `<ul class="dr-links">${links}</ul>` : ""}
-      ${r.source ? `<p class="muted tiny">${esc(t("dr.zoneSrc", { src: r.source }))}</p>` : ""}`;
+      ${r.source ? `<p class="muted tiny">${esc(t("dr.zoneSrc", { src: enTxt(r.source) }))}</p>` : ""}`;
   }
 
   /* ---- 3. 날씨 ---- */

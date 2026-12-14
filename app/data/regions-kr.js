@@ -104,10 +104,23 @@ export function searchRegions(q, limit = 20) {
     if (sk === n || skBare === n) s = 0;
     else if (ko === n) s = 0;
     else if (sk.startsWith(n) || skBare.startsWith(n)) s = 1;
-    else if (ko.includes(n)) s = 2;
+    // 「시도 + 시군구」를 이어 붙인 글자 사이에 걸친 일치는 뺌(「남부」→ 충「남 부」여군, 12-15 가상 시험)
+    else if (sk.includes(n) || norm(r.prov_ko).startsWith(n) || ko.startsWith(n)) s = 2;
     else if (en.startsWith(n)) s = 1;
     else if (en.includes(n)) s = 3;
     if (s >= 0) scored.push([s, r]);
   }
   return scored.sort((a, b) => a[0] - b[0]).slice(0, limit).map((x) => x[1]);
+}
+
+/** 가장 가까운 시·군·구(폰 안에서만 계산 — 서버로 안 보냄). maxKm 밖이거나 한국 밖이면 null. 「내 위치」 이름 표시용(HS 12-15 가상 시험) */
+export function nearestRegion(lat, lon, maxKm = 25) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  let best = null, bd = Infinity;
+  const kx = Math.cos((lat * Math.PI) / 180);
+  for (const r of REGIONS_KR) {
+    const dx = (r.lon - lon) * kx, dy = r.lat - lat, d = dx * dx + dy * dy;
+    if (d < bd) { bd = d; best = r; }
+  }
+  return best && Math.sqrt(bd) * 111.2 <= maxKm ? best : null;
 }

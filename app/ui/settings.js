@@ -36,7 +36,7 @@ export function fsrcSectionHTML(fsrcRaw, gate, midOn = false) {
   return `<section class="card fsrc"><h3 class="card-h" id="fsrc-h">${esc(t("fsrc.title"))}</h3>
     <p class="muted tiny">${esc(t("fsrc.intro"))}</p>
     <div class="fsrc-opts" role="radiogroup" aria-labelledby="fsrc-h">${rows}</div>${gated}
-    <p class="muted tiny">${esc(t("fsrc.krNote"))}</p></section>`;
+    <p class="muted tiny">${esc(t(midOn && t.has("fsrc.krNoteMid") ? "fsrc.krNoteMid" : "fsrc.krNote"))}</p></section>`;
 }
 
 /* 시험판 오류 기록(app/errlog.js — 이 기기 localStorage에만, 보내지 않음). 기록이 있거나 관리자일 때만 보임 */

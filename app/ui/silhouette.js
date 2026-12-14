@@ -117,7 +117,8 @@ function loadTerrain(lat, lon, eyeM) {
       // 타일을 못 받으면 고도가 모두 비고(null) 프로파일은 해수면 하한만 남는다 → 받은 비율로 실패 판정
       let okFrac = 0, groundOk = false;
       const probe = { ...src, elevations: async (pts) => {
-        const r = await src.elevations(pts);
+        // 깨진 타일(-500~9000 m 밖)은 「못 받음」으로 — 시험에서 32512 m 같은 값이 그대로 쓰였음(12-15)
+        const r = (await src.elevations(pts)).map((v) => (typeof v === "number" && v > -500 && v < 9000 ? v : null));
         okFrac = r.filter((v) => typeof v === "number" && isFinite(v)).length / Math.max(1, r.length);
         groundOk = typeof r[0] === "number" && isFinite(r[0]);
         return r;
@@ -759,7 +760,8 @@ export async function renderSilhouette(root, ctx) {
   body.addEventListener("click", (e) => {
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.view) { if (b.dataset.view !== view) setView(b.dataset.view); }
-    else if (b.dataset.body) { P.body = b.dataset.body; segOn(b, "body"); refresh(); }
+    // 위 해/달을 바꾸면 아래 「겹치는 날짜」 고르기도 따라감(두 곳이 따로 놀던 것, 12-15 가상 시험). 아래에서 「둘 다」를 고른 건 그대로
+    else if (b.dataset.body) { P.body = b.dataset.body; segOn(b, "body"); if (F.body && F.body !== "both") F.body = null; refresh(); finderSeg(); }
     else if (b.dataset.zoom) { P.zoom = b.dataset.zoom; segOn(b, "zoom"); refresh({ keepTime: true }); }
     else if (b.dataset.preset != null) {
       const p = PRESETS[P.id][+b.dataset.preset]; if (!p) return;

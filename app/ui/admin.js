@@ -29,6 +29,12 @@ export async function renderAccuracy(root, ctx) {
   const [acc, rows] = await Promise.all([getAccuracy().catch(() => null), getWeights()]);
   if (!root.isConnected) return;
   const accHtml = accuracyHTML(acc);
+  // 둘 다 받기 실패(null)면 「쌓는 중」이 아니라 「불러오지 못했어요」 — 서버 고장을 알아챌 수 있게(12-15 가상 시험)
+  if (acc == null && rows == null) {
+    body.innerHTML = `<section class="card center"><p>${esc(t("admin.loadFail"))}</p><button class="btn" data-acc-retry>${esc(t("retry"))}</button></section>`;
+    body.querySelector("[data-acc-retry]").addEventListener("click", () => renderAccuracy(root, ctx));
+    return;
+  }
   if ((!rows || !rows.length) && !accHtml) {
     body.innerHTML = `<section class="card center"><p class="big">${esc(t("admin.collecting"))}</p><p class="muted">${esc(t("admin.collectingHint"))}</p></section>`;
     return;

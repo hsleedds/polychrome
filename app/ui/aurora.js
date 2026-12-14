@@ -200,7 +200,9 @@ function listRowRaw(n, li, root) {
   if (n.kpNow != null) dot.style.background = kpColor(n.kpNow);
   const sp = nightSpan(n);
   const top = `<b class="au-kp">${n.kpNow != null ? "Kp " + esc(n.kpNow.toFixed(1)) : "Kp –"}</b>`;
-  const ov = `<small>${esc(t("aurora.raw.ovShort", { v: n.ovNow != null ? Math.round(n.ovNow) : "–" }))}</small>`;
+  // 자료를 하나도 못 받았으면(오프라인 등) 빈 값 대신 이유를 알림(12-15 가상 시험)
+  if (n.kpNow == null && n.ovNow == null && !n.hours.length) { v.innerHTML = `<small class="muted">${esc(t(navigator.onLine === false ? "search.offline" : "error.short"))}</small>`; return; }
+  const ov = n.ovNow != null ? `<small>${esc(t("aurora.raw.ovShort", { v: Math.round(n.ovNow) }))}</small>` : "";
   if (n.season) { v.innerHTML = top + ov + `<small class="muted">${esc(t("aurora.seasonOffShort"))}</small>`; }
   else v.innerHTML = top + ov + (sp ? `<small>${esc(t("aurora.raw.darkSpan", { s: sp.s, e: sp.e }))}</small>${sp.cMin != null ? `<small>${esc(sp.cMin === sp.cMax ? t("aurora.raw.cloudOne", { a: sp.cMin, src: srcName(n.cloudSrc || "om") }) : t("aurora.raw.cloudRange", { a: sp.cMin, b: sp.cMax, src: srcName(n.cloudSrc || "om") }))}</small>` : ""}` : "");
   if (n.kpMax >= 8) root.querySelector(".au-foot").textContent = t("aurora.kp8Notice");
@@ -286,7 +288,7 @@ export async function renderAuroraDetail(root, ctx, id) {
   // 날짜(밤) 고르기 — NOAA Kp 예보가 나오는 밤까지만
   const nights = n.nights || [{ day: 0 }];
   if (n.day > 0 && !nights.some((x) => x.day === n.day)) { ctx.auroraDay = { ...(ctx.auroraDay || {}), [c.id]: 0 }; return renderAuroraDetail(root, ctx, id); }
-  const dlabel = (x) => (x.day === 0 ? t("aurora.tonight") : x.day === 1 ? t("aurora.night.tomorrow") : t("aurora.night.of", { date: monthDay(x.ymd, lang()) }));
+  const dlabel = (x) => (x.day === 0 ? t("aurora.tonight").replace(/\s*[:：]$/, "") : x.day === 1 ? t("aurora.night.tomorrow") : t("aurora.night.of", { date: monthDay(x.ymd, lang()) }));
   daysEl.innerHTML = nights.length > 1 ? nights.map((x) => `<button type="button" data-day="${x.day}" class="${x.day === n.day ? "on" : ""}" aria-pressed="${x.day === n.day}">${esc(dlabel(x))}</button>`).join("") : "";
   daysEl.hidden = nights.length <= 1;
   daysEl.onclick = (e) => { const b = e.target.closest("[data-day]"); if (!b) return; ctx.auroraDay = { ...(ctx.auroraDay || {}), [c.id]: +b.dataset.day }; renderAuroraDetail(root, ctx, id); };

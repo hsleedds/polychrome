@@ -168,8 +168,10 @@ export function evaluate(zones, lat, lon, altM) {
     const h = zoneHit(z, lat, lon);
     if (!h.inside) continue;
     const it = { name: z.name_ko || z.name || z.id, kind: z.kind, id: z.id };
+    if (z.name_en) it.name_en = z.name_en;
     if (h.distKm != null) it.distKm = r1(h.distKm);
     if (z.note) it.note = z.note;
+    if (z.note_en) it.note_en = z.note_en;
     if (z.authority !== undefined) it.authority = z.authority;
     if (z.approx) it.approx = true;
     if (z.stale) it.stale = true;

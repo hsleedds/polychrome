@@ -288,8 +288,10 @@ export const peekModels = (city) => cacheGet("models:" + ck(city))?.v || null;
 /* ---------- 지역 검색 (Open-Meteo 지오코딩) ---------- */
 export async function geocode(q, lang) {
   const u = (l) => viaOm(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=${l}&format=json`);
-  const get = async (l) => { try { const r = await tfetch(u(l), {}, 8000); return r.ok ? (await r.json()).results || [] : []; } catch { return []; } };
+  let bad = 0; // 두 언어 모두 받기 실패면 결과에 failed 표시(「찾는 곳 없음」과 「연결 안 됨」을 구별, 12-15 가상 시험)
+  const get = async (l) => { try { const r = await tfetch(u(l), {}, 8000); if (!r.ok) bad++; return r.ok ? (await r.json()).results || [] : []; } catch { bad++; return []; } };
   const [ko, en] = await Promise.all([get("ko"), get("en")]);
+  if (bad >= 2) return Object.assign([], { failed: true });
   const enById = new Map(en.map((x) => [x.id, x]));
   const base = ko.length ? ko : en;
   return base.filter((x) => x.timezone).map((x) => {

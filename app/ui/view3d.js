@@ -445,7 +445,8 @@ export function createView3d(container, host, mode0 = "ground") {
 
   const onClick = (e) => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.classList.contains("v3-reset")) { setAim(true); if (mode === "drone") { V.dyaw = aim.yaw; V.dpitch = -20; } req(); }
+    // 3D가 아직 없거나 못 불러왔으면 처음 시선 단추는 아무 일도 안 함(12-15 가상 시험: aim 이 비어 화면 오류)
+    if (b.classList.contains("v3-reset")) { if (!built) return; setAim(true); if (mode === "drone" && aim) { V.dyaw = aim.yaw; V.dpitch = -20; } req(); }
     else if (b.classList.contains("v3-retry")) { say("v3.loading", true); start(); }
     else if (b.dataset.mv) {
       const o = host.obs(), cur = V.drone || { lat: o.lat, lon: o.lon };

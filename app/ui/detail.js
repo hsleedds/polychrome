@@ -3,9 +3,9 @@ import { getModels, peekModels, getAir, getWeather, ownForecast } from "../data.
 import { icon } from "../icons.js";
 import { t, cityName, lang } from "../i18n.js";
 import { esc, header } from "./dom.js";
-import { buildVM, isDayAt, condText, modelsForConsensus, srcLabel, srcRunsText, dailySrcLabel } from "./vm.js";
+import { buildVM, isDayAt, condText, modelsForConsensus, srcLabel, srcRunsText, dailySrcLabel, modelWet } from "./vm.js";
 import { mainCardHTML, dailyHTML, rainCardHTML, lightCardHTML, sourceBadge, asPublishedNote } from "./weather.js";
-import { temp, precip, wind, hourLabel, dayLabel, monthDay, clockAt, pct, compassKey, uvLevel, ymdOf } from "../format.js";
+import { temp, precip, wind, hourLabel, dayLabel, monthDay, clockAt, pct, compassKey, uvLevel, ymdOf, dist } from "../format.js";
 import { iconKey, isWet, fogLevel, riseSet, consensusFor } from "../core.js";
 
 function hourCols(vm, from, to, units) {
@@ -36,8 +36,7 @@ function modelsHTML(vm, units) {
   const from = vm.i, to = vm.i + 24;
   let wetN = 0;
   const rows = ms.map((m) => {
-    let s = 0, wet = false, n = 0;
-    for (let j = from; j < to && j < m.p.length; j++) { if (m.p[j] != null) { s += m.p[j]; n++; } if (isWet(m.pp?.[j], m.p[j])) wet = true; }
+    const { any, wet, sum: s } = modelWet(m, from, to - from), n = any ? 1 : 0;
     if (wet) wetN++;
     const old = m.issued && Date.now() - Date.parse(m.issued) > 12 * 36e5;
     return `<li class="${wet ? "wet" : ""}${old ? " old" : ""}"><span class="m-n">${esc(modelName(m))}${m.dom ? ` <small class="chip">${esc(t("models.domestic"))}</small>` : ""}${m.sub && lang() === "ko" ? ` <small class="muted">${esc(m.sub)}</small>` : ""}</span>
@@ -65,7 +64,7 @@ function lifeHTML(vm, units) {
   cards.push(life("wind", t("life.wind"), `${wind(vm.windMs, units)}${dir ? " " + t("dir." + dir) : ""}`, g != null ? t("life.gust", { v: wind(g, units) }) : "",
     wd != null ? `<svg class="ico sm wdir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${(wd + 180) % 360}deg)" aria-hidden="true"><path d="M12 20V4M7 9l5-5 5 5"/></svg>` : ""));
   const vis = H.visibility?.[i];
-  if (vis != null) { const km = vis / 1000, fl = fogLevel(km, rh); cards.push(life("eye", t("life.fog"), t("fog." + fl), t("life.vis", { v: km >= 10 ? Math.round(km) : km.toFixed(1) }))); }
+  if (vis != null) { const km = vis / 1000, fl = fogLevel(km, rh); cards.push(life("eye", t("life.fog"), t("fog." + fl), t("life.vis", { v: dist(km, units) }) /* °F·mi 단위도 따름(12-15) */)); }
   if (vm.air && vm.airG) {
     const a = vm.air;
     cards.push(life("cloud", t("life.air"), `${t("air.grade." + (vm.airG.worst || "good"))}`,
@@ -105,7 +104,12 @@ export async function renderDetail(root, ctx, cityId, dayYmd) {
   root.innerHTML = header(cityName(city), { backLabel: t("back"), right: `<span class="ph-src"></span>` }) + `<div class="detail"><div class="spin" aria-hidden="true"></div></div>`;
   const body = root.querySelector(".detail"), src = root.querySelector(".ph-src");
   let res;
-  try { res = await getWeather(city); } catch { body.innerHTML = `<p class="pad">${esc(t("error.weather"))}</p>`; return; }
+  // 못 받으면 「다시 시도」(첫 화면과 같은 모양, 12-15 가상 시험: 뒤로 말고는 할 게 없었음)
+  try { res = await getWeather(city); } catch {
+    body.innerHTML = `<section class="card err"><p>${esc(t(navigator.onLine === false ? "search.offline" : "error.weather"))}</p><button class="btn" data-retry-detail>${esc(t("retry"))}</button></section>`;
+    body.querySelector("[data-retry-detail]").addEventListener("click", () => renderDetail(root, ctx, cityId, dayYmd));
+    return;
+  }
   src.innerHTML = sourceBadge(res);
   let air = null, models = peekModels(city);
   const draw = () => {

@@ -23,8 +23,11 @@ export function actionSheet(title, items, cancelLabel = "취소") {
     const wrap = document.createElement("div");
     wrap.className = "sheet-wrap";
     wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-title">${esc(title)}</div>${items.map((it, i) => `<button class="sheet-btn${it.danger ? " danger" : ""}" data-i="${i}">${esc(it.label)}</button>`).join("")}<button class="sheet-btn cancel" data-i="-1">${esc(cancelLabel)}</button></div>`;
-    const done = (v) => { wrap.remove(); document.removeEventListener("keydown", onKey); resolve(v); };
+    const done = (v) => { wrap.remove(); document.removeEventListener("keydown", onKey); window.removeEventListener("hashchange", onNav); window.removeEventListener("popstate", onNav); resolve(v); };
     const onKey = (e) => { if (e.key === "Escape") done(null); };
+    // 뒤로 가기(안드로이드 뒤로 키)로 화면이 바뀌면 창도 닫기 = 취소 (HS 12-15 가상 시험: 창이 남아 다른 화면에서 「삭제」가 눌릴 수 있었음)
+    const onNav = () => done(null);
+    window.addEventListener("hashchange", onNav); window.addEventListener("popstate", onNav);
     wrap.addEventListener("click", (e) => {
       const b = e.target.closest("[data-i]");
       if (b) done(+b.dataset.i >= 0 ? items[+b.dataset.i].value : null);

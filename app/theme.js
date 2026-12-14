@@ -22,3 +22,7 @@ export function applyTheme(theme) {
   const isDark = theme === "dark" || (theme !== "light" && matchMedia?.(DARK).matches);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", isDark ? "#0e0f11" : "#f7f6f2");
 }
+// 「폰 설정 따름」일 때 앱을 켠 채로 폰 테마를 바꾸면 위쪽 상태 표시줄 색도 따라가게(12-15 가상 시험)
+try {
+  matchMedia(DARK).addEventListener("change", () => { const th = document.documentElement.dataset.theme; if (!th || th === "auto") applyTheme("auto"); });
+} catch { /* 오래된 브라우저 */ }

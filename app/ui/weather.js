@@ -2,6 +2,7 @@
 import { getWeather, peekWeather, getAir, getModels, peekModels, flag, ownForecast } from "../data.js";
 import { icon } from "../icons.js";
 import { t, cityName, lang } from "../i18n.js";
+import { nearestRegion } from "../data/regions-kr.js";
 import { esc, actionSheet, onLongPress, toast } from "./dom.js";
 import { buildVM, summaryText, condText, sunsetGlow, nightCloud, isDayAt, primarySrc, cloudSrc, srcLabel, dailySrcLabel, srcRunsText } from "./vm.js";
 import { temp, precip, hourLabel, dayLabel, relTime, clockAt, dateToLocal, addDays, ymdOf, pct, nowIndex } from "../format.js";
@@ -102,7 +103,8 @@ export function rainLine(vm, units) {
   }
   if (!r) return "";
   if (!r.wet && (r.maxProb ?? 0) < 20) return `<div class="mc-line rain">${icon("umbrella", { cls: "sm" })} ${esc(t("rain.line.none"))}</div>`;
-  return `<div class="mc-line rain${r.wet ? " wet" : ""}">${icon("umbrella", { cls: "sm" })} ${esc(srcBelow ? t("rain.line.prob", { prob: Math.round(r.maxProb ?? 0) }) : t("rain.line.probSrc", { prob: Math.round(r.maxProb ?? 0), src }))}${r.totalMm > 0 ? " · " + esc(precip(r.totalMm, units)) : ""}</div>`;
+  // 출처는 카드 아래 한 줄에(람스식) — 예전엔 여기서 정의 안 된 값(srcBelow·src)을 써서 자체 예보 깃발을 켜면 화면이 통째로 오류(12-15 가상 시험)
+  return `<div class="mc-line rain${r.wet ? " wet" : ""}">${icon("umbrella", { cls: "sm" })} ${esc(t("rain.line.prob", { prob: Math.round(r.maxProb ?? 0) }))}${r.totalMm > 0 ? " · " + esc(precip(r.totalMm, units)) : ""}</div>`;
 }
 
 function mainIcon(vm, cls = "xl") {
@@ -160,10 +162,13 @@ export function rainCardHTML(vm, units) {
   const own = ownForecast();
   const r = vm.r48, H = vm.H, c = own ? vm.cons : null;
   const bars = [];
+  // 막대 높이 = 이 48시간 가장 많은 비 기준(최소 2 mm) — 약한 비도 보이게. 출처 바뀜 표시는 흠집처럼 보여 뺌(12-15 가상 시험)
+  let top = 2;
+  for (let k = 0; k < 48 && vm.i + k < H.time.length; k++) top = Math.max(top, H.precipitation?.[vm.i + k] || 0);
   for (let k = 0; k < 48 && vm.i + k < H.time.length; k++) {
     const j = vm.i + k, mm = H.precipitation?.[j] || 0, wet = isWet(H.precipitation_probability?.[j], mm);
-    const chg = k > 0 && H.src?.[j] && H.src[j] !== H.src[j - 1];
-    bars.push(`<i class="${wet ? "wet" : ""}${chg ? " chg" : ""}" style="height:${Math.min(100, 6 + mm * 18).toFixed(0)}%"></i>`);
+    const h = mm > 0 ? 14 + (86 * mm) / top : wet ? 14 : 4;
+    bars.push(`<i class="${wet ? "wet" : ""}" style="height:${Math.min(100, h).toFixed(0)}%"></i>`);
   }
   const lines = [];
   lines.push(`<div class="rc-row"><span>${esc(t("rain.card.start"))}</span><b>${esc(relTime(r.start, vm.now, lang()))}</b></div>`);
@@ -263,7 +268,8 @@ function renderB(root, ctx) {
   if (cities.length < MAX_CITIES) pages.push({ kind: "add" });
   const startIdx = ctx.pagerIdx ?? 0; // 내 위치가 있으면 첫 장 = 지금 위치 날씨(HS 12-09)
 
-  root.innerHTML = `<div class="weather-b">
+  const gpsNote = ctx.gpsDenied?.() ? `<p class="muted tiny gps-note">${esc(t("gps.denied"))}</p>` : "";
+  root.innerHTML = `<div class="weather-b">${gpsNote}
     <div class="dots" role="tablist" aria-label="${esc(t("a11y.cities"))}">${pages.map((p, k) => `<button role="tab" class="dot-b${p.kind === "add" ? " add" : ""}${p.kind === "gps" ? " gps" : ""}" data-go="${k}" aria-label="${esc(p.kind === "add" ? t("city.add") : p.kind === "gps" ? t("gps.title") : cityName(p.city))}"></button>`).join("")}</div>
     <div class="pager" tabindex="0" aria-label="${esc(t("a11y.pager"))}">${pages.map((p, k) => pageShell(p, k, ctx)).join("")}</div></div>`;
   const pager = root.querySelector(".pager");
@@ -356,16 +362,14 @@ function fillGps(el, ctx, units) {
   const body = el.querySelector(".page-body"), src = el.querySelector(".ph-src");
   ctx.getGpsCity().then((city) => {
     if (!city) {
-      // 위치를 못 받으면 대표 도시 날씨를 대신 보여 줌(HS 12-09)
-      const main = ctx.store.ordered()[0];
-      if (!main) { body.innerHTML = `<section class="card"><p>${esc(t("gps.denied"))}</p></section>`; return; }
-      el.querySelector("h2").innerHTML = `${icon("star", { cls: "sm" })} ${esc(cityName(main))}`;
-      const note = `<p class="muted tiny">${esc(t("gps.denied"))}</p>`;
-      const upd = (vm) => { body.innerHTML = note + pageBody(vm, units); src.innerHTML = staleBadge(vm.res); };
-      loadCity(main, { onUpdate: upd }).then((vm) => loadModels(main, vm.res, vm.air, upd)).catch(() => { body.innerHTML = errorBox(main.id); });
-      return;
+      // 위치를 못 받으면 「내 위치」 장을 빼고 다시 그림 → 대표 도시가 첫 장(HS 12-09 「대표 도시」 + 12-15 같은 도시 두 장 방지)
+      if (!ctx.store.ordered().length) { body.innerHTML = `<section class="card"><p>${esc(t("gps.denied"))}</p></section>`; return; }
+      ctx.pagerIdx = 0; ctx.rerender(); return;
     }
-    el.querySelector("h2").innerHTML = `${icon("pin", { cls: "sm" })} ${esc(t("gps.title"))} <small class="muted">${city.lat.toFixed(3)}, ${city.lon.toFixed(3)}</small>`;
+    // 좌표 숫자 대신 가장 가까운 시·군·구 이름(폰 안 계산, HS 12-15 가상 시험) — 한국 밖이면 이름 없이
+    const near = nearestRegion(city.lat, city.lon), L = dataLang();
+    const place = near ? (L === "en" ? near.name_en : near.name_ko) : "";
+    el.querySelector("h2").innerHTML = `${icon("pin", { cls: "sm" })} ${esc(t("gps.title"))}${place ? ` <small class="muted">${esc(place)}</small>` : ""}`;
     const update = (vm) => { body.innerHTML = pageBody(vm, units).replaceAll(`#/city/${city.id}`, "#/city/gps"); src.innerHTML = staleBadge(vm.res); };
     loadCity(city, { onUpdate: update }).then((vm) => loadModels(city, vm.res, vm.air, update)).catch(() => { body.innerHTML = errorBox("gps"); });
   });
@@ -376,14 +380,17 @@ function renderA(root, ctx) {
   const st = ctx.store.get(), units = st.units;
   const cities = ctx.store.ordered();
   const gps = ctx.gpsEnabled(); // 내 위치가 있으면 큰 카드 = 지금 위치(HS 12-09), 작은 칸 = 도시 4개
-  const main = cities[0], others = gps ? cities.slice(0, 4) : cities.slice(1);
+  // 작은 칸 = 큰 카드에 없는 도시 모두(위치 켬 + 5곳이면 5칸 — 예전엔 4칸 고정이라 5번째가 안 보였음, 12-15) + 자리가 남으면 「지역 추가」
+  const main = cities[0], others = gps ? cities.slice() : cities.slice(1);
+  const nCells = Math.max(4, others.length + (cities.length < MAX_CITIES ? 1 : 0));
   const cells = [];
-  for (let k = 0; k < 4; k++) {
+  for (let k = 0; k < nCells; k++) {
     const c = others[k];
     if (c) cells.push(`<a class="cell" href="#/city/${esc(c.id)}" data-id="${esc(c.id)}"><div class="cell-name">${esc(cityName(c))}</div><div class="cell-body"><div class="spin sm" aria-hidden="true"></div></div></a>`);
     else cells.push(`<a class="cell add" href="#/add">${icon("plus", { cls: "md" })}<span>${esc(t("city.add"))}</span></a>`);
   }
-  root.innerHTML = `<div class="weather-a">
+  const gpsNote = ctx.gpsDenied?.() ? `<p class="muted tiny gps-note">${esc(t("gps.denied"))}</p>` : "";
+  root.innerHTML = `<div class="weather-a">${gpsNote}
     <header class="page-head"><h2>${gps ? `${icon("pin", { cls: "sm" })} ${esc(t("gps.title"))}` : `<span class="star">${icon("star", { cls: "sm" })}</span>${esc(cityName(main))}`}</h2><span class="ph-src"></span></header>
     <div class="a-main">${skeleton()}</div>
     <div class="grid2">${cells.join("")}</div>
@@ -395,9 +402,8 @@ function renderA(root, ctx) {
   if (gps) {
     ctx.getGpsCity().then((c) => {
       if (c) { loadMain(c, "gps"); return; }
-      // 위치를 못 받으면 대표 도시로
-      root.querySelector(".page-head h2").innerHTML = `<span class="star">${icon("star", { cls: "sm" })}</span>${esc(cityName(main))}`;
-      loadMain(main, main.id);
+      // 위치를 못 받으면 다시 그림 → 큰 카드 = 대표 도시, 작은 칸 = 나머지(같은 도시 두 번 방지, 12-15)
+      ctx.rerender();
     });
   } else loadMain(main, main.id);
   for (const c of others) {

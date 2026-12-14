@@ -107,7 +107,8 @@ export function renderQuake(root, ctx) {
     ctl.innerHTML = seg("period", ui.period, [["day", t("vq.p.day")], ["week", t("vq.p.week")]], t("vq.p.aria"))
       + seg("mode", ui.mode, [["near", t("vq.m.near")], ["world", t("vq.m.world")]], t("vq.m.aria"))
       + (ui.mode === "near" ? seg("radius", ui.radius, [[300, "300 km"], [1000, "1000 km"]], t("vq.r.aria")) : "");
-    if (!data) { list.innerHTML = `<p class="muted">${esc(t("vq.eq.fail"))}</p>`; meta.innerHTML = ""; return; }
+    // 받는 중에는 「불러오는 중」, 받기가 끝났는데 없을 때만 실패 문구(12-15 가상 시험: 처음 3~5초 실패 문구가 먼저 떴음)
+    if (!data) { list.innerHTML = loading ? `<p class="muted"><span class="spin sm" aria-hidden="true"></span> ${esc(t("loading"))}</p>` : `<p class="muted">${esc(t("vq.eq.fail"))}</p>`; meta.innerHTML = ""; return; }
     const rows = filterQuakes(data.items, { period: ui.period, mode: ui.mode, radiusKm: ui.radius, cities, now: Date.now() });
     list.innerHTML = rows.length
       ? `<ul class="vq-rows">${rows.slice(0, MAX_ROWS).map(rowHtml).join("")}</ul>${rows.length > MAX_ROWS ? `<p class="tiny muted">${esc(t("vq.more", { n: rows.length - MAX_ROWS }))}</p>` : ""}`
@@ -140,12 +141,13 @@ export function renderQuake(root, ctx) {
     paintEq();
   });
 
+  let loading = true;
   paintEq();
   getQuakes().then((d) => {
     if (!root.isConnected) return;
-    data = d; paintBand(); paintEq();
+    loading = false; data = d; paintBand(); paintEq();
     paintVolcanoes(root, cities, d?.volc || null);
-  }).catch((e) => { console.warn(e); if (root.isConnected) { paintEq(); paintVolcanoes(root, cities, null); } });
+  }).catch((e) => { console.warn(e); loading = false; if (root.isConnected) { paintEq(); paintVolcanoes(root, cities, null); } });
 }
 
 async function paintVolcanoes(root, cities, volcFromFn) {

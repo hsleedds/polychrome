@@ -76,6 +76,7 @@
 - **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). **APK는 HS가 만들라고 할 때만(HS 12-07)** — 커밋을 `apk-build` 가지로 올리면(`git push -f origin HEAD:apk-build`) GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름은 휴대폰 언어 따라 「RainCatch 시험판」/「RainCatch Test」(`res/values*/strings.xml`), 적응형 아이콘(바탕 #01051A + 로고), id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
 - 시험: `node test/run.mjs`(전부 통과해야 커밋) · 장소 색인 스크립트 `python3 tools/places/test_build.py`. 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`. 공용 파일: `node tools/sync-shared.mjs`(테스트가 복사본 일치 확인).
 - 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
+- **가상 시험대(12-15)**: `node tools/qa/run.mjs shots <폴더>` = 실제 크롬(Playwright)으로 13개 화면 × 갤럭시·아이폰 × 밝게·어둡게 찍고 오류 모음. 바깥 서비스는 `tools/qa/mock.mjs` 가짜 응답(작업 공간은 바깥 접속이 막힘), 장소 색인은 `places-data` 가지 kr/를 `/home/claude/qa/places`에 받아 두고 씀(`QA_PLACES`). 직접 조작은 `open()/go()` import. 한계: 지도(leaflet)·3D·met.no·aurora 함수는 못 띄움.
 - 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.
 - **백업 2중(HS 12-12)**: 1차 = GitHub(고칠 때마다 push), 2차 = 구글 드라이브 `라운드캐스트 백업/RainCatch/`에 `git bundle create RainCatch_<YYYYMMDD>.bundle --all`(작업한 날·큰 변경 뒤, 최근 7개만 남김). 비밀 키는 넣지 않음.
 - Supabase: 표·함수 **추가**는 apply_migration으로 바로, 삭제·변경·Edge Function 배포는 HS 확인 먼저. 비밀 키는 대시보드 Secrets에만.

@@ -113,3 +113,9 @@ test("오로라·무지개: Kp 게이지와 조건만", async () => {
   assert.match(rainbowCond(50), /42° 이상/);
   assert.equal(rainbowCond(-3), "해가 지평선 아래");
 });
+
+test("agencyCount: 약한 비가 여러 시간(시간당 0.3 mm × 5 = 1.5 mm)도 비로 셈", () => {
+  const drizzle = Array.from({ length: 30 }, (_, j) => (j >= 4 && j < 9 ? 0.3 : 0));
+  const dry = Array(30).fill(0);
+  assert.deepEqual(agencyCount([{ id: "a", p: drizzle }, { id: "b", p: dry }], 0, 24), { n: 2, m: 1 });
+});

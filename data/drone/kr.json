@@ -71,7 +71,8 @@
     "edition": "2026-02-18-AIRAC",
     "checkedAt": "2026-11-28"
    },
-   "note": "군 비행장 — 비행 승인은 국방부(관할 부대)"
+   "note": "군 비행장 — 비행 승인은 국방부(관할 부대)",
+   "note_en": "Military airfield — flight approval from the Ministry of National Defense (local unit)"
   },
   {
    "id": "CTR-RKPK",
@@ -160,7 +161,8 @@
     "edition": "2025-07-24",
     "checkedAt": "2026-11-28"
    },
-   "note": "민·군 공용 — 승인 기관은 드론 원스톱에서 확인"
+   "note": "민·군 공용 — 승인 기관은 드론 원스톱에서 확인",
+   "note_en": "Joint civil-military — check the approving authority on Drone One-stop"
   },
   {
    "id": "CTR-RKTU-SW",
@@ -197,7 +199,8 @@
     "url": "https://aim.koca.go.kr/eaipPub/Package/2025-07-24/html/eAIP/KR-AD-2.RKTU-en-GB.html",
     "edition": "2025-07-24",
     "checkedAt": "2026-11-28"
-   }
+   },
+   "note_en": "Four corner points of the AD 2.17 extension. Small gaps between the circle and the extension are not modelled"
   },
   {
    "id": "CTR-RKTU-NE",
@@ -234,7 +237,8 @@
     "url": "https://aim.koca.go.kr/eaipPub/Package/2025-07-24/html/eAIP/KR-AD-2.RKTU-en-GB.html",
     "edition": "2025-07-24",
     "checkedAt": "2026-11-28"
-   }
+   },
+   "note_en": "Four corner points of the AD 2.17 extension. Small gaps between the circle and the extension are not modelled"
   },
   {
    "id": "CTR-RKJB",
@@ -293,7 +297,8 @@
     "url": "https://aim.koca.go.kr/eaipPub/Package/2023-12-14/html/eAIP/KR-AD-2.RKJB-en-GB.html",
     "edition": "2023-12-14",
     "checkedAt": "2026-11-28"
-   }
+   },
+   "note_en": "Four corner points of the AD 2.17 extension. Small gaps between the circle and the extension are not modelled"
   },
   {
    "id": "CTR-RKJB-S",
@@ -330,7 +335,8 @@
     "url": "https://aim.koca.go.kr/eaipPub/Package/2023-12-14/html/eAIP/KR-AD-2.RKJB-en-GB.html",
     "edition": "2023-12-14",
     "checkedAt": "2026-11-28"
-   }
+   },
+   "note_en": "Four corner points of the AD 2.17 extension. Small gaps between the circle and the extension are not modelled"
   },
   {
    "id": "CTR-RKNY",
@@ -375,7 +381,8 @@
     "edition": "2023-12-14",
     "checkedAt": "2026-11-28"
    },
-   "note": "민·군 공용 — 승인 기관은 드론 원스톱에서 확인"
+   "note": "민·군 공용 — 승인 기관은 드론 원스톱에서 확인",
+   "note_en": "Joint civil-military — check the approving authority on Drone One-stop"
   },
   {
    "id": "CTR-RKJY",
@@ -419,7 +426,8 @@
     "url": "https://aim.koca.go.kr/eaipPub/Package/2022-11-17/html/eAIP/KR-ENR-5.1-en-GB.html",
     "edition": "2022-11-17",
     "checkedAt": "2026-11-28"
-   }
+   },
+   "note_en": "AIP 2022-11-17: a 2 NM circle centred on 373500N 1265900E, UNL/GND. May have changed with the presidential office moves — check the latest AIP"
   },
   {
    "id": "P-73B",
@@ -496,7 +504,8 @@
     "url": "https://aim.koca.go.kr/eaipPub/Package/2022-11-17/html/eAIP/KR-ENR-5.1-en-GB.html",
     "edition": "2022-11-17",
     "checkedAt": "2026-11-28"
-   }
+   },
+   "note_en": "AIP 2022-11-17: the 4.5 NM circle (same centre) minus P-73A and the area south of the line (south of the Han River). Check the latest AIP"
   },
   {
    "id": "P-518",
@@ -546,7 +555,8 @@
     "url": "https://aim.koca.go.kr/eaipPub/Package/2022-11-17/html/eAIP/KR-ENR-5.1-en-GB.html",
     "edition": "2022-11-17",
     "checkedAt": "2026-11-28"
-   }
+   },
+   "note_en": "AIP: area between the Military Demarcation Line and this line. The MDL and east coast are not modelled — everything north of the line counts as P-518 (conservative)"
   },
   {
    "id": "P-518W",
@@ -594,7 +604,8 @@
     "url": "https://aim.koca.go.kr/eaipPub/Package/2022-11-17/html/eAIP/KR-ENR-5.1-en-GB.html",
     "edition": "2022-11-17",
     "checkedAt": "2026-11-28"
-   }
+   },
+   "note_en": "AIP vertices. The 'eastward along the Northern Limit Line' segment (380000N 1245100E → 374255N 1260633E) is approximated as a straight line"
   }
  ],
  "unverified": [
