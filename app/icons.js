@@ -26,8 +26,10 @@ export const ICONS = {
   "rain-heavy": `<path d="${CLOUD_UP}"/><path class="c-rain" d="M7.5 17.6l-1.6 4.2M11 17.6l-1.6 4.2M14.5 17.6l-1.6 4.2M18 17.6l-1.6 4.2"/>`,
   "showers-day": `${SHOWER_SUN}${occCloudUp}<path class="c-rain" d="M9.5 18l-1 2.8M14 18l-1 2.8"/>`,
   "showers-night": `${SHOWER_MOON}${occCloudUp}<path class="c-rain" d="M9.5 18l-1 2.8M14 18l-1 2.8"/>`,
-  snow: `<path d="${CLOUD_UP}"/><path class="c-snow" d="M8 17.6v2.6M6.7 18.9h2.6M12 19v2.6M10.7 20.3h2.6M16 17.6v2.6M14.7 18.9h2.6"/>`,
-  sleet: `<path d="${CLOUD_UP}"/><path class="c-rain" d="M8.5 18l-1 2.8M16.5 18l-1 2.8"/><path class="c-snow" d="M12 18.2v2.6M10.7 19.5h2.6"/>`,
+  // 눈(HS 12-14 「비와 헷갈림」): 구름 한가운데 눈 결정(여섯 갈래, 가운데 비움) — 비는 구름 아래 빗금, 눈은 구름 안 별 모양
+  snow: `<path d="${CLOUD}"/><path class="c-snow" d="M12 12.90L12 10.30M12.87 13.40L15.12 12.10M12.87 14.40L15.12 15.70M11.13 14.40L8.88 15.70M11.13 13.40L8.88 12.10M12 14.90L12 17.50"/>`,
+  // 진눈깨비: 구름 안 작은 눈 결정 + 구름 아래 빗금(눈 + 비)
+  sleet: `<path d="${CLOUD_UP}"/><path class="c-snow" d="M12 9.65L12 7.80M12.65 10.03L14.25 9.10M12.65 10.78L14.25 11.70M11.35 10.78L9.75 11.70M11.35 10.03L9.75 9.10M12 11.15L12 13"/><path class="c-rain" d="M8.5 18l-1 2.8M16.5 18l-1 2.8"/>`,
   thunder: `<path d="${CLOUD_UP}"/><path class="c-bolt" d="M12.6 14.6l-2.2 3.6h3.2l-2.2 3.6"/>`,
   wind: `<path d="M5 8h8.5a2.5 2.5 0 1 0-2.34-3.24M3 12h15.5a2.5 2.5 0 1 1-2.34 3.24M4 16h5.5a2.5 2.5 0 1 1-2.34 3.24"/>`,
   /* ---- UI ---- */
