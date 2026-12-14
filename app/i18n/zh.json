@@ -245,7 +245,7 @@
  "search.label": "搜索地点",
  "search.searching": "搜索中",
  "search.none": "无匹配结果",
- "search.hint": "韩国行政区即时显示；其他地区使用 Open-Meteo 地理编码。",
+ "search.hint": "韩国市·郡·区及高尔夫球场、山峰、景点即时显示，其他地点使用 Open-Meteo 地名搜索。",
  "set.cities": "我的地点",
  "set.layout": "布局",
  "set.layoutB": "每页一个地点",

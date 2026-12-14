@@ -245,7 +245,7 @@
  "search.label": "Search places",
  "search.searching": "Searching",
  "search.none": "No matches",
- "search.hint": "Korean districts appear instantly; elsewhere uses Open-Meteo geocoding.",
+ "search.hint": "Korean districts, golf courses, peaks and landmarks appear instantly; elsewhere uses Open-Meteo geocoding.",
  "set.cities": "My places",
  "set.layout": "Layout",
  "set.layoutB": "One place per page",

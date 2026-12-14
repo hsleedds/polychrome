@@ -159,7 +159,7 @@ export async function searchOsm(q, { lang = "ko", ref = null, limit = 8, label =
       const [ko, en, lat, lon, k, ele] = row;
       const g = KIND_GROUP[k] || "view";
       return {
-        id: `o-${lat},${lon}`, name: lang === "ko" ? ko : en || ko, sub: label(g) + (ele != null ? ` · ${ele} m` : ""),
+        id: `o-${lat},${lon}`, name: lang === "ko" ? ko : en || ko, nko: ko, nen: en || ko, sub: label(g) + (ele != null ? ` · ${ele} m` : ""),
         lat, lon, country: "KR", tz: "Asia/Seoul", kind: "osm", src: "osm", tier, ele, k,
       };
     });

@@ -245,7 +245,7 @@
  "search.label": "Rechercher un lieu",
  "search.searching": "Recherche",
  "search.none": "Aucun résultat",
- "search.hint": "Les districts coréens s'affichent immédiatement ; ailleurs, le géocodage Open-Meteo est utilisé.",
+ "search.hint": "Districts coréens, golfs, sommets et sites apparaissent aussitôt ; ailleurs, recherche Open-Meteo.",
  "set.cities": "Mes lieux",
  "set.layout": "Disposition",
  "set.layoutB": "Un lieu par page",

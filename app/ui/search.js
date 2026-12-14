@@ -5,6 +5,14 @@ import { t, lang, dataLang } from "../i18n.js";
 import { esc, header, toast } from "./dom.js";
 import { icon } from "../icons.js";
 import { MAX_CITIES } from "../config.js";
+import { searchOsm, OSM_COPYRIGHT } from "../places-index.js";
+
+/** 한국 OSM 색인 결과(골프장·산·명소 등) → 지역 추가 목록 모양. 시·군·구 목록과 같은 자리는 뺀다(HS 12-15: 「남부cc」가 지역 추가에서 안 나옴) */
+export function osmToCities(osm, local = []) {
+  return (osm || []).filter((o) => !local.some((l) => Math.abs(l.lat - o.lat) < 0.01 && Math.abs(l.lon - o.lon) < 0.01))
+    .filter((o, i, a) => a.findIndex((x) => x.nko === o.nko && Math.abs(x.lat - o.lat) < 0.05 && Math.abs(x.lon - o.lon) < 0.05) === i)
+    .map((o) => ({ id: o.id, name_ko: o.nko, name_en: o.nen, lat: o.lat, lon: o.lon, tz: "Asia/Seoul", country: "KR", sub: o.sub, src: "osm" }));
+}
 
 export function renderSearch(root, ctx, mode = "weather") {
   const aur = mode === "aurora";
@@ -26,7 +34,8 @@ export function renderSearch(root, ctx, mode = "weather") {
   const draw = (local, remote, loading) => {
     items = [...local, ...remote];
     ul.innerHTML = items.map(row).join("") + (loading ? `<li class="muted"><span class="spin sm" aria-hidden="true"></span> ${esc(t("search.searching"))}</li>` : "") +
-      (!loading && !items.length && q.value.trim() ? `<li class="muted">${esc(t("search.none"))}</li>` : "");
+      (!loading && !items.length && q.value.trim() ? `<li class="muted">${esc(t("search.none"))}</li>` : "") +
+      (items.some((x) => x.src === "osm") ? `<li class="muted tiny"><a href="${OSM_COPYRIGHT}" target="_blank" rel="noopener">${esc(t("pl.osmAttr"))}</a></li>` : "");
   };
   q.addEventListener("input", () => {
     const v = q.value.trim(), my = ++seq;
@@ -35,12 +44,17 @@ export function renderSearch(root, ctx, mode = "weather") {
     if (v.length < 2) { draw(local, [], false); return; }
     draw(local, [], true);
     tm = setTimeout(async () => {
-      const g = await geocode(v, L);
+      const label = (k) => t("pl.k." + k);
+      const [osmRaw, g] = await Promise.all([
+        aur ? Promise.resolve([]) : searchOsm(v, { lang: L === "en" ? "en" : "ko", label }).catch(() => []),
+        geocode(v, L).catch(() => []),
+      ]);
       if (my !== seq) return;
-      // 한국 목록과 겹치는 지오코딩 결과(같은 좌표 근처)는 뺌
-      const remote = g.filter((x) => !local.some((l) => Math.abs(l.lat - x.lat) < 0.05 && Math.abs(l.lon - x.lon) < 0.05))
-        .map((x) => ({ ...x, sub: L === "en" ? x.sub_en : x.sub_ko }));
-      draw(local, remote, false);
+      const osm = osmToCities(osmRaw, local);
+      const near = (a, x) => a.some((l) => Math.abs(l.lat - x.lat) < 0.05 && Math.abs(l.lon - x.lon) < 0.05);
+      // 한국 목록·OSM 결과와 겹치는 지오코딩 결과(같은 좌표 근처)는 뺌
+      const geo = g.filter((x) => !near(local, x) && !near(osm, x)).map((x) => ({ ...x, sub: L === "en" ? x.sub_en : x.sub_ko }));
+      draw(local, [...osm, ...geo], false);
     }, 380);
   });
   ul.addEventListener("click", (e) => {

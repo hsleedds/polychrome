@@ -245,7 +245,7 @@
  "search.label": "地点を検索",
  "search.searching": "検索中",
  "search.none": "見つかりません",
- "search.hint": "韓国国内の市区郡はすぐに表示、その他はOpen-Meteoの地名検索を使います。",
+ "search.hint": "韓国の市・郡・区、ゴルフ場・山・名所はすぐに、それ以外は Open-Meteo の地名検索で探します。",
  "set.cities": "マイ地点",
  "set.layout": "レイアウト",
  "set.layoutB": "1ページに1地点",

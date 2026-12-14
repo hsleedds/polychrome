@@ -124,3 +124,11 @@ test("골프장 이름: CC·골프장·컨트리클럽 서로 찾기, 「골프�
   assert.equal(I.rankPlaces(G, "남서울 골프")[0].row[0], "남서울컨트리클럽");
   assert.equal(I.KIND_GROUP.go, "golf");
 });
+
+test("지역 추가: OSM 골프장 결과 → 도시 모양(같은 이름 두 점은 하나, 시·군·구와 겹치면 뺌)", async () => {
+  const { osmToCities } = await import("../app/ui/search.js");
+  const osm = [{ id: "o-1", nko: "남부CC", nen: "남부CC", lat: 37.262, lon: 127.125, sub: "골프장" }, { id: "o-2", nko: "남부CC", nen: "남부CC", lat: 37.263, lon: 127.126, sub: "골프장" },
+    { id: "o-3", nko: "수원시", nen: "Suwon", lat: 37.26, lon: 127.03, sub: "도시" }];
+  const r = osmToCities(osm, [{ lat: 37.263, lon: 127.028 }]);
+  assert.equal(r.length, 1); assert.equal(r[0].name_ko, "남부CC"); assert.equal(r[0].country, "KR"); assert.equal(r[0].tz, "Asia/Seoul");
+});

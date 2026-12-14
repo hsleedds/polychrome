@@ -245,7 +245,7 @@
  "search.label": "Buscar lugares",
  "search.searching": "Buscando",
  "search.none": "Sin resultados",
- "search.hint": "Los distritos de Corea aparecen al instante; el resto usa la geocodificación de Open-Meteo.",
+ "search.hint": "Distritos de Corea, campos de golf, montañas y lugares conocidos aparecen al instante; el resto con la búsqueda de Open-Meteo.",
  "set.cities": "Mis lugares",
  "set.layout": "Diseño",
  "set.layoutB": "Un lugar por página",

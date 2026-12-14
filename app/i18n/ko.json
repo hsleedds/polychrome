@@ -245,7 +245,7 @@
  "search.label": "지역 검색",
  "search.searching": "찾는 중",
  "search.none": "찾는 곳이 없어요",
- "search.hint": "국내 시·군·구는 바로, 그 밖은 Open-Meteo 지명 검색으로 찾아요.",
+ "search.hint": "국내 시·군·구와 골프장·산·명소는 바로, 그 밖은 Open-Meteo 지명 검색으로 찾아요.",
  "set.cities": "내 지역",
  "set.layout": "화면 구성",
  "set.layoutB": "한 도시씩 넘기기",
