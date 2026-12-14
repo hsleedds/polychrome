@@ -91,19 +91,16 @@ export function nearestMid(lat, lon, opts = {}) {
 }
 
 const pad = (n) => String(n).padStart(2, "0");
-/** 가장 최근 발표 tmFc (06·18시 KST). marginMin: 발표 뒤 자료가 올라올 때까지 기다리는 시간(기본 30분) */
+/** 가장 최근 발표 tmFc. 기상청 중기예보(육상·기온)는 이제 하루 한 번 18시 발표(5~10일) — 12-14 확인:
+ *  06시 tmFc 는 언제나 NO_DATA(03), 날씨누리 안내도 「매일 18시」. marginMin: 발표 뒤 자료가 올라올 때까지 기다리는 시간(기본 30분) */
 export function latestTmFc(now = new Date(), marginMin = 30) {
   const k = new Date(now.getTime() + 9 * 3600e3 - marginMin * 60e3); // KST 벽시계(UTC 필드로 읽음)
-  const h = k.getUTCHours();
-  let hh;
-  if (h >= 18) hh = 18;
-  else if (h >= 6) hh = 6;
-  else { k.setUTCDate(k.getUTCDate() - 1); hh = 18; }
-  return `${k.getUTCFullYear()}${pad(k.getUTCMonth() + 1)}${pad(k.getUTCDate())}${pad(hh)}00`;
+  if (k.getUTCHours() < 18) k.setUTCDate(k.getUTCDate() - 1);
+  return `${k.getUTCFullYear()}${pad(k.getUTCMonth() + 1)}${pad(k.getUTCDate())}1800`;
 }
-/** 그 이전 발표(12시간 전) — 최신 발표가 아직 안 올라왔을 때 대신 쓴다 */
+/** 그 이전 발표(하루 전 18시) — 최신 발표가 아직 안 올라왔을 때 대신 쓴다 */
 export function prevTmFc(tmFc) {
-  const ms = Date.parse(tmFcIso(tmFc)) - 12 * 3600e3, k = new Date(ms + 9 * 3600e3);
+  const ms = Date.parse(tmFcIso(tmFc)) - 24 * 3600e3, k = new Date(ms + 9 * 3600e3);
   return `${k.getUTCFullYear()}${pad(k.getUTCMonth() + 1)}${pad(k.getUTCDate())}${pad(k.getUTCHours())}00`;
 }
 /** "202612070600" → "2026-12-07T06:00:00+09:00" */
@@ -135,13 +132,13 @@ export function midItem(text) {
   const hd = j?.response?.header;
   const code = hd?.resultCode;
   if (code !== "00") {
-    if (code === "03") return { error: "kma_mid_no_data" };
+    if (code === "03") return { error: "kma_mid_no_data", detail: s.slice(0, 200) };
     if (code === "20" || code === "30" || code === "31" || code === "32") return { error: "kma_mid_not_registered" };
     return { error: "kma_mid_" + (code || "err"), detail: s.slice(0, 300) };
   }
   let it = j.response.body?.items?.item;
   if (Array.isArray(it)) it = it[0];
-  if (!it || typeof it !== "object") return { error: "kma_mid_no_data" };
+  if (!it || typeof it !== "object") return { error: "kma_mid_no_data", detail: s.slice(0, 200) };
   return { item: it };
 }
 

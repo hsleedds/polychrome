@@ -15,13 +15,12 @@ test("중기: 공용 파일 복사본(kma·collect)이 원본과 같음", () => 
 test("중기: 최신 발표 tmFc (06·18시 KST + 30분)", () => {
   const at = (kst) => new Date(Date.parse(kst + "+09:00"));
   assert.equal(M.latestTmFc(at("2026-12-07T06:29:00")), "202612061800");
-  assert.equal(M.latestTmFc(at("2026-12-07T06:30:00")), "202612070600");
-  assert.equal(M.latestTmFc(at("2026-12-07T17:59:00")), "202612070600");
+  assert.equal(M.latestTmFc(at("2026-12-07T06:30:00")), "202612061800", "06시 발표 없음(12-14)");
+  assert.equal(M.latestTmFc(at("2026-12-07T18:29:00")), "202612061800");
   assert.equal(M.latestTmFc(at("2026-12-07T18:45:00")), "202612071800");
   assert.equal(M.latestTmFc(at("2026-12-08T00:10:00")), "202612071800");
   assert.equal(M.latestTmFc(at("2027-01-01T03:00:00")), "202612311800", "해 넘김");
-  assert.equal(M.prevTmFc("202612070600"), "202612061800");
-  assert.equal(M.prevTmFc("202612071800"), "202612070600");
+  assert.equal(M.prevTmFc("202612071800"), "202612061800");
   assert.equal(M.tmFcIso("202612070600"), "2026-12-07T06:00:00+09:00");
 });
 

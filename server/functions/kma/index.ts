@@ -122,25 +122,29 @@ async function getMid(db: any, KEY: string, lat: number, lon: number): Promise<{
   } catch { /* 무시 */ }
   const tries = [latestTmFc(new Date())]; tries.push(prevTmFc(tries[0]));
   let lastErr = "kma_mid_err", lastDetail = "";
+  const tried: any[] = []; // 진단(12-14): 발표마다 무슨 답이 왔는지 — 키는 넣지 않음
   for (const tmFc of tries) {
     const ck = `mid:${near.land.regId}:${near.ta.code}:${tmFc}`;
     try {
       const { data: c } = await db.from("kma_cache").select("body").eq("k", ck).maybeSingle();
-      if (c?.body) return { mid: c.body };
+      if (c?.body) return { mid: c.body, midTried: tried.length ? tried : undefined } as any;
     } catch { /* 무시 */ }
     try {
       const [L, T] = await Promise.all([midFetch(KEY, "getMidLandFcst", near.land.regId, tmFc), midFetch(KEY, "getMidTa", near.ta.code, tmFc)]);
       if (L.error === "kma_mid_not_registered" || T.error === "kma_mid_not_registered") { lastErr = "kma_mid_not_registered"; break; }
       const noData = L.error === "kma_mid_no_data" || T.error === "kma_mid_no_data";
+      const mask = (x: any) => String(x || "").replace(/serviceKey=[^&"\s]+/gi, "serviceKey=***").slice(0, 200);
+      tried.push({ tmFc, land: L.error || "ok", ta: T.error || "ok", landDetail: L.error ? mask(L.detail) : undefined, taDetail: T.error ? mask(T.detail) : undefined,
+        landKeys: L.item ? Object.keys(L.item).slice(0, 12).join(",") : undefined });
       if (noData && tmFc === tries[0]) { lastErr = "kma_mid_no_data"; continue; } // 최신 발표가 아직 → 그 전 발표
       if (L.error && T.error) { lastErr = L.error; lastDetail = String(L.detail || T.detail || "").replace(/serviceKey=[^&"\s]+/gi, "serviceKey=***"); break; }
       const rows = parseMid(L.item, T.item, tmFc);
-      if (!rows.length) { lastErr = "kma_mid_no_data"; continue; }
+      if (!rows.length) { lastErr = "kma_mid_no_data"; tried[tried.length - 1].rows = 0; continue; }
       const mid = { tmFc, issued: `${tmFc.slice(0, 4)}-${tmFc.slice(4, 6)}-${tmFc.slice(6, 8)}T${tmFc.slice(8, 10)}:${tmFc.slice(10, 12)}`,
         regId: near.land.regId, region: near.land.name, taCode: near.ta.code, city: near.ta.name, rows,
         partial: L.error || T.error || undefined };
       if (!mid.partial) { try { await db.from("kma_cache").upsert({ k: ck, body: mid, fetched_at: new Date().toISOString() }); } catch { /* 무시 */ } }
-      return { mid };
+      return { mid, midTried: tried.length > 1 || tried[0]?.land !== "ok" ? tried : undefined } as any;
     } catch (e) { lastErr = "kma_mid_" + (((e as Error).name === "TimeoutError") ? "timeout" : "fetch"); lastDetail = String((e as Error).message || "").slice(0, 200); break; }
   }
   if (lastErr === "kma_mid_not_registered") try { await db.from("kma_cache").upsert({ k: "mid:err", body: { error: lastErr }, fetched_at: new Date().toISOString() }); } catch { /* 무시 */ }
