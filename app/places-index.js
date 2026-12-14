@@ -14,7 +14,7 @@ export const KIND_GROUP = {
   is: "island", il: "island", pk: "peak", vo: "peak", rg: "peak", sd: "peak", ps: "pass",
   be: "beach", cp: "nature", cl: "nature", by: "nature", hs: "nature", rk: "nature", va: "nature",
   wf: "water", dm: "water", vp: "view", at: "view", mu: "view", tp: "view", zo: "view",
-  cs: "camp", pi: "camp", hi: "heritage", pa: "park", nr: "park", ga: "park", go: "park", ma: "park",
+  cs: "camp", pi: "camp", hi: "heritage", pa: "park", nr: "park", ga: "park", go: "golf", ma: "park",
   tb: "temple", pw: "worship", lh: "tower", tw: "tower", ot: "tower", br: "bridge", pr: "bridge",
   ap: "airport", hp: "airport", st: "station", np: "np",
 };
@@ -54,15 +54,30 @@ export function shardKeyFor(q, shards) {
 }
 const squash = (s) => fold(s).replace(/[\s·,/\-()'"]+/g, "");
 const words = (s) => fold(s).split(/[\s·,/\-]+/).filter(Boolean);
+/* 골프장 이름(HS 12-14): 「남서울CC」「남서울 골프장」「남서울컨트리클럽」이 서로 찾히도록 골프 꼬리말을 떼고 비교 */
+const GOLF_WORDS = ["컨트리클럽", "골프앤리조트", "골프앤드리조트", "골프리조트", "골프클럽", "골프코스", "골프링크스", "골프장", "컨트리", "골프", "클럽", "리조트",
+  "countryclub", "golfandresort", "golfresort", "golfclub", "golfcourse", "golflinks", "golf", "country", "club", "resort"];
+const GOLF_HINT = /골프|컨트리|cc$|gc$|golf|countryclub/;
+/** 납작하게 만든 이름에서 골프 꼬리말을 뺀 알맹이 (예: 「남서울c.c」→「남서울」) */
+export function golfCore(sq) {
+  let s = String(sq || "").replace(/[.&＆]/g, "");
+  for (const w of GOLF_WORDS) s = s.split(w).join("");
+  return s.replace(/(cc|gc)$/, "");
+}
+/** 검색어에 골프장 뜻 말이 있는지 */
+export const golfQuery = (q) => GOLF_HINT.test(squash(q).replace(/[.]/g, ""));
+const tierOf = (s, nq, nm) => (s === nq ? 0 : s.startsWith(nq) ? 1 : nm && words(nm).some((w) => squash(w).startsWith(nq)) ? 2 : s.includes(nq) ? 3 : -1);
 /** 일치 단계: 0 같음 · 1 앞부분 · 2 단어 앞부분 · 3 포함 · -1 없음 */
 export function matchTier(row, q) {
   const nq = squash(q);
   if (!nq) return -1;
+  const golf = row[4] === "go", qc = golf ? golfCore(nq) : "";
   let best = -1;
   for (const nm of [row[0], row[1]]) {
     if (!nm) continue;
     const s = squash(nm);
-    const t = s === nq ? 0 : s.startsWith(nq) ? 1 : words(nm).some((w) => squash(w).startsWith(nq)) ? 2 : s.includes(nq) ? 3 : -1;
+    let t = tierOf(s, nq, nm);
+    if (golf && qc) { const g = tierOf(golfCore(s), qc, null); if (g >= 0 && (t < 0 || g < t)) t = g; }
     if (t >= 0 && (best < 0 || t < best)) best = t;
   }
   return best;
@@ -73,12 +88,12 @@ export function distKm(a, b, c, d) {
 }
 /** 순위: 일치 단계 먼저(같음 > 앞부분 > 단어 앞 > 포함), 같은 단계 안에서는 중요도와 기준점(지도·도시)까지 거리 */
 export function rankPlaces(rows, q, ref = null, limit = 8) {
-  const out = [];
+  const out = [], gq = golfQuery(q);
   for (const row of rows || []) {
     const tier = matchTier(row, q);
     if (tier < 0) continue;
     const d = ref && Number.isFinite(ref.lat) && Number.isFinite(ref.lon) ? distKm(ref.lat, ref.lon, row[2], row[3]) : null;
-    const score = -(row[6] || 0) * 5 + (d == null ? 0 : Math.min(30, Math.log2(1 + d) * 3));
+    const score = -(row[6] || 0) * 5 + (d == null ? 0 : Math.min(30, Math.log2(1 + d) * 3)) - (gq && row[4] === "go" ? 40 : 0);
     out.push({ row, tier, score, d });
   }
   return out.sort((a, b) => a.tier - b.tier || a.score - b.score).slice(0, limit);

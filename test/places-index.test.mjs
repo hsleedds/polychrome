@@ -105,3 +105,22 @@ test("place-search: 한국에서 같은 이름을 찾으면 Open-Meteo는 부르
   assert.equal(S.hasExact(S.matchLandmarks(lib, "잠실 롯데타워", "ko"), "잠실롯데타워"), true);
   assert.equal(S.usesOsm([{ src: "osm" }]), true);
 });
+
+test("골프장 이름: CC·골프장·컨트리클럽 서로 찾기, 「골프장」 묶음", () => {
+  const G = [
+    ["남서울컨트리클럽", "Namseoul Country Club", 37.40, 127.10, "go", null, 6],
+    ["남서울대학교", "", 36.90, 127.15, "at", null, 6],
+    ["레이크사이드 C.C", "", 37.30, 127.20, "go", null, 3],
+    ["베어크리크 골프클럽 춘천", "", 37.80, 127.70, "go", null, 3],
+  ];
+  assert.equal(I.matchTier(G[0], "남서울cc"), 0);
+  assert.equal(I.matchTier(G[0], "남서울 CC"), 0);
+  assert.equal(I.matchTier(G[0], "남서울 골프장"), 0);
+  assert.equal(I.matchTier(G[0], "namseoul cc"), 0);
+  assert.equal(I.matchTier(G[2], "레이크사이드 컨트리클럽"), 0);
+  assert.equal(I.matchTier(G[2], "레이크사이드cc"), 0);
+  assert.equal(I.matchTier(G[3], "베어크리크cc"), 1);
+  assert.equal(I.matchTier(G[1], "남서울cc"), -1); // 골프장이 아닌 곳은 꼬리말을 떼지 않음
+  assert.equal(I.rankPlaces(G, "남서울 골프")[0].row[0], "남서울컨트리클럽");
+  assert.equal(I.KIND_GROUP.go, "golf");
+});

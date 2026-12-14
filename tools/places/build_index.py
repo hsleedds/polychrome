@@ -81,8 +81,23 @@ def parse_ele(v):
     return int(round(e))
 
 
+# 골프장(HS 12-14 「골프장 이름으로도 검색」): 실내·연습 시설과 코스 조각 이름은 빼고, 진짜 골프장은 앞으로
+GOLF_SKIP = re.compile(r"스크린|게이트볼|아카데미|시뮬|^[^가-힣]{0,10}\s*course$|^.{1,4}코스$", re.I)
+GOLF_MAIN = re.compile(r"(?i)c\.?c\b|g\.?c\b|cc$|gc$|컨트리|골프클럽|골프장|골프\s*(&|앤드?)?\s*리조트|country\s*club|golf\s*(club|resort|links)")
+GOLF_PRACTICE = re.compile(r"연습장|골프랜드|range|파크\s?골프", re.I)
+
+
+def golf_ok(name):
+    """골프장 종류(go)로 넣을 이름인지 — 스크린골프·게이트볼·아카데미·「IN코스」 같은 코스 조각은 뺀다"""
+    return not GOLF_SKIP.search(name or "")
+
+
 def importance(kind, t, ele):
     s = BASE_IMP.get(kind, 1)
+    if kind == "go":
+        nm = t.get("name:ko") or t.get("name") or ""
+        if GOLF_PRACTICE.search(nm): s = 1
+        elif GOLF_MAIN.search(nm): s += 3
     if t.get("wikidata"): s += 3
     if t.get("wikipedia") or t.get("wikipedia:ko") or t.get("wikipedia:en"): s += 1
     if t.get("name:en"): s += 1
@@ -216,6 +231,7 @@ def entries_from(features):
         if not (-90 <= lat <= 90 and -180 <= lon <= 180): continue
         ko, en = names(t)
         if not ko: continue
+        if kind == "go" and not golf_ok(ko): continue
         ele = parse_ele(t.get("ele"))
         e = [ko, en, round(lat, 5), round(lon, 5), kind, ele, importance(kind, t, ele)]
         # 같은 이름이 약 1 km 안에 겹치면(노드+면 둘 다 있는 산·절 등) 중요도 높은 하나만
