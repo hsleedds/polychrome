@@ -68,10 +68,13 @@ const ctx = {
   async applyLang() { await setLang(store.get().lang); paintNav(); },
 };
 
+let lastTab = "weather"; // 「지역 추가」는 들어온 탭을 그대로 강조(설정에서 들어오면 설정, 12-15 가상 시험)
 function route() {
   const h = (location.hash || "#/weather").replace(/^#\/?/, "");
   const parts = h.split("/").filter(Boolean).map(decodeURIComponent);
-  return { parts, tab: ["shoot", "aurora"].includes(parts[0]) ? "shoot" : ["settings", "accuracy"].includes(parts[0]) ? "settings" : "weather" };
+  const tab = parts[0] === "add" ? (parts[1] === "aurora" ? "shoot" : lastTab) : ["shoot", "aurora"].includes(parts[0]) ? "shoot" : ["settings", "accuracy"].includes(parts[0]) ? "settings" : "weather";
+  if (parts[0] !== "add") lastTab = tab;
+  return { parts, tab };
 }
 
 function paintNav() {

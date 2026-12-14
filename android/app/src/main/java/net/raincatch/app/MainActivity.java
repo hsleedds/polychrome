@@ -55,6 +55,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
         installCrashHandler();
         loader = new WebViewAssetLoader.Builder()
                 .setDomain(HOST)
@@ -235,9 +239,13 @@ public class MainActivity extends Activity {
         web.saveState(out);
     }
 
-    @Override
-    public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+    // 뒤로 키: 웹 기록이 있으면 한 칸 뒤로, 없으면 앱 닫기.
+    // 안드로이드 13(API 33)+ 는 새 방식(OnBackInvokedCallback, 출시 때 targetSdk 35에서 필요), 그 아래는 onBackPressed(12-15 가상 시험)
+    private void handleBack() {
+        if (web != null && web.canGoBack()) web.goBack();
+        else finish();
     }
+
+    @Override
+    public void onBackPressed() { handleBack(); }
 }

@@ -97,11 +97,19 @@ function dayHTML(vm, ymd, units) {
     <section class="card"><h3 class="card-h">${esc(t("detail.dayHourly"))}</h3>${from < 0 ? `<p class="muted">${esc(t("error.noDay"))}</p>` : hourCols(vm, Math.max(0, start), from + 24, units)}</section>`;
 }
 
+/** 날짜 화면 머리 표시 = 그날 예보의 출처(지금 시각의 출처가 아니라, 12-15 가상 시험) */
+function dayBadge(res, ymd) {
+  const D = res?.wx?.daily, d = D?.time ? D.time.indexOf(ymd) : -1, k = d >= 0 ? D.src?.[d] : null;
+  if (!k) return sourceBadge(res);
+  const txt = k === "kma_vilage" || k === "kma_ultra" ? t("src.kmaVilage", { time: res.kmaBase || "—" }) : dailySrcLabel(k);
+  return `<span class="badge${k.startsWith("kma") ? " kma" : ""}" title="${esc(t("fsrc.badgeTitle"))}">${esc(txt)}</span>`;
+}
+
 export async function renderDetail(root, ctx, cityId, dayYmd) {
   const city = cityId === "gps" ? await ctx.getGpsCity() : ctx.store.city(cityId);
   const units = ctx.store.get().units;
   if (!city) { root.innerHTML = header(t("detail.title"), { backLabel: t("back") }) + `<p class="pad muted">${esc(t("error.noCity"))}</p>`; return; }
-  root.innerHTML = header(cityName(city), { backLabel: t("back"), right: `<span class="ph-src"></span>` }) + `<div class="detail"><div class="spin" aria-hidden="true"></div></div>`;
+  root.innerHTML = header(cityName(city), { backLabel: t("back"), right: `<span class="ph-src"></span>` }) + `<div class="detail"><div class="spin" aria-hidden="true"></div><p class="muted center">${esc(t("loading"))}</p></div>`;
   const body = root.querySelector(".detail"), src = root.querySelector(".ph-src");
   let res;
   // 못 받으면 「다시 시도」(첫 화면과 같은 모양, 12-15 가상 시험: 뒤로 말고는 할 게 없었음)
@@ -110,12 +118,19 @@ export async function renderDetail(root, ctx, cityId, dayYmd) {
     body.querySelector("[data-retry-detail]").addEventListener("click", () => renderDetail(root, ctx, cityId, dayYmd));
     return;
   }
-  src.innerHTML = sourceBadge(res);
+  src.innerHTML = dayYmd ? dayBadge(res, dayYmd) : sourceBadge(res);
   let air = null, models = peekModels(city);
   const draw = () => {
     if (!root.isConnected) return;
     const vm = buildVM(city, res, air, models);
-    if (dayYmd) { body.innerHTML = dayHTML(vm, dayYmd, units) + dailyHTML(vm, units, city.id) + asPublishedNote(); return; }
+    if (dayYmd) {
+      const prevX = body.querySelector(".hours")?.scrollLeft;
+      body.innerHTML = dayHTML(vm, dayYmd, units) + dailyHTML(vm, units, city.id) + asPublishedNote();
+      // 비 오는 날은 첫 비 시각이 보이게 옆으로 밀어 둠(처음 그릴 때만, 12-15 가상 시험: 목요일 비가 9시부터인데 0~7시만 보였음)
+      const ol = body.querySelector(".hours"), w = ol?.querySelector("li.wet");
+      if (ol) ol.scrollLeft = prevX != null ? prevX : w ? Math.max(0, w.offsetLeft - ol.offsetLeft - 8) : 0;
+      return;
+    }
     body.innerHTML = mainCardHTML(vm, units, { tappable: false }) +
       `<section class="card"><h3 class="card-h">${esc(t("detail.hourly"))}${res.kmaBase && !Array.isArray(res.wx.hourly.src) ? ` <small class="muted">${esc(t("detail.kmaNote"))}</small>` : ""}</h3>${hourCols(vm, vm.i, vm.i + 24, units)}</section>` +
       dailyHTML(vm, units, city.id) + (vm.r48?.wet ? rainCardHTML(vm, units) : "") + modelsHTML(vm, units) + lifeHTML(vm, units) + lightCardHTML(vm, units) + asPublishedNote();

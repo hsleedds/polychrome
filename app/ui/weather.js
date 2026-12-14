@@ -264,7 +264,8 @@ function renderB(root, ctx) {
   const pages = [];
   const gps = ctx.gpsEnabled();
   if (gps) pages.push({ kind: "gps" });
-  cities.forEach((c) => pages.push({ kind: "city", city: c }));
+  // 내 위치와 3 km 안인 저장 도시는 따로 장을 만들지 않음 — 같은 날씨가 두 장 나오던 것(12-15 가상 시험)
+  cities.forEach((c) => { if (!(gps && ctx.gpsTwin === c.id)) pages.push({ kind: "city", city: c }); });
   if (cities.length < MAX_CITIES) pages.push({ kind: "add" });
   const startIdx = ctx.pagerIdx ?? 0; // 내 위치가 있으면 첫 장 = 지금 위치 날씨(HS 12-09)
 
@@ -357,6 +358,13 @@ function fillCity(el, city, ctx, units, isMain) {
     .catch(() => { if (!peekWeather(city)) body.innerHTML = errorBox(city.id); else toast(t("error.offline")); });
 }
 
+/** 내 위치와 3 km 안인 저장 도시(없으면 null) */
+export function gpsTwin(g, cities) {
+  if (!g) return null;
+  const kx = Math.cos((g.lat * Math.PI) / 180);
+  return (cities || []).find((c) => Math.hypot((c.lon - g.lon) * kx, c.lat - g.lat) * 111.2 <= 3) || null;
+}
+
 /* ---- 내 위치 (첫 장) ---- */
 function fillGps(el, ctx, units) {
   const body = el.querySelector(".page-body"), src = el.querySelector(".ph-src");
@@ -366,6 +374,8 @@ function fillGps(el, ctx, units) {
       if (!ctx.store.ordered().length) { body.innerHTML = `<section class="card"><p>${esc(t("gps.denied"))}</p></section>`; return; }
       ctx.pagerIdx = 0; ctx.rerender(); return;
     }
+    const tw = gpsTwin(city, ctx.store.ordered());
+    if ((tw?.id || null) !== (ctx.gpsTwin || null)) { ctx.gpsTwin = tw?.id || null; ctx.rerender(); return; }
     // 좌표 숫자 대신 가장 가까운 시·군·구 이름(폰 안 계산, HS 12-15 가상 시험) — 한국 밖이면 이름 없이
     const near = nearestRegion(city.lat, city.lon), L = dataLang();
     const place = near ? (L === "en" ? near.name_en : near.name_ko) : "";
@@ -381,8 +391,8 @@ function renderA(root, ctx) {
   const cities = ctx.store.ordered();
   const gps = ctx.gpsEnabled(); // 내 위치가 있으면 큰 카드 = 지금 위치(HS 12-09), 작은 칸 = 도시 4개
   // 작은 칸 = 큰 카드에 없는 도시 모두(위치 켬 + 5곳이면 5칸 — 예전엔 4칸 고정이라 5번째가 안 보였음, 12-15) + 자리가 남으면 「지역 추가」
-  const main = cities[0], others = gps ? cities.slice() : cities.slice(1);
-  const nCells = Math.max(4, others.length + (cities.length < MAX_CITIES ? 1 : 0));
+  const main = cities[0], others = gps ? cities.filter((c) => c.id !== ctx.gpsTwin) : cities.slice(1);
+  const nCells = others.length + (cities.length < MAX_CITIES ? 1 : 0); // 「지역 추가」 칸은 하나만
   const cells = [];
   for (let k = 0; k < nCells; k++) {
     const c = others[k];
@@ -401,7 +411,11 @@ function renderA(root, ctx) {
   const loadMain = (c, eid) => loadCity(c, { onUpdate: upd }).then((vm) => loadModels(c, vm.res, vm.air, upd)).catch(() => { mainEl.innerHTML = errorBox(eid); });
   if (gps) {
     ctx.getGpsCity().then((c) => {
-      if (c) { loadMain(c, "gps"); return; }
+      if (c) {
+        const tw = gpsTwin(c, ctx.store.ordered());
+        if ((tw?.id || null) !== (ctx.gpsTwin || null)) { ctx.gpsTwin = tw?.id || null; ctx.rerender(); return; }
+        loadMain(c, "gps"); return;
+      }
       // 위치를 못 받으면 다시 그림 → 큰 카드 = 대표 도시, 작은 칸 = 나머지(같은 도시 두 번 방지, 12-15)
       ctx.rerender();
     });

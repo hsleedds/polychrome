@@ -12,7 +12,7 @@ export function osmToCities(osm, local = []) {
   const sq = (s) => String(s || "").replace(/\s+/g, ""); // 「설악산 국립공원」=「설악산국립공원」
   return (osm || []).filter((o) => !local.some((l) => Math.abs(l.lat - o.lat) < 0.01 && Math.abs(l.lon - o.lon) < 0.01))
     .filter((o, i, a) => a.findIndex((x) => sq(x.nko) === sq(o.nko) && Math.abs(x.lat - o.lat) < 0.2 && Math.abs(x.lon - o.lon) < 0.2) === i)
-    .map((o) => ({ id: o.id, name_ko: o.nko, name_en: o.nen, lat: o.lat, lon: o.lon, tz: "Asia/Seoul", country: "KR", sub: o.sub, src: "osm" }));
+    .map((o) => ({ id: o.id, name_ko: o.nko, name_en: o.nen, lat: o.lat, lon: o.lon, tz: "Asia/Seoul", country: "KR", sub: o.sub, src: "osm", tier: o.tier }));
 }
 
 export function renderSearch(root, ctx, mode = "weather") {
@@ -33,7 +33,9 @@ export function renderSearch(root, ctx, mode = "weather") {
   const L = dataLang();
   const row = (r, k) => `<li><button class="result" data-k="${k}"><span class="r-n">${esc(L === "en" ? r.name_en : r.name_ko)}</span><span class="r-s muted">${esc(r.sub || (r.country === "KR" ? (L === "en" ? "Korea" : "대한민국") : ""))}</span></button></li>`;
   const draw = (local, remote, loading) => {
-    items = [...local, ...remote];
+    // 이름이 검색어와 똑같은 곳(「부산」→ 부산광역시, 「남부cc」→ 남부CC)은 시·군·구 목록보다 위로(12-15 가상 시험)
+    const exact = remote.filter((x) => x.src === "osm" && x.tier === 0);
+    items = [...exact, ...local, ...remote.filter((x) => !exact.includes(x))];
     ul.innerHTML = items.map(row).join("") + (loading ? `<li class="muted"><span class="spin sm" aria-hidden="true"></span> ${esc(t("search.searching"))}</li>` : "") +
       (!loading && !items.length && q.value.trim() ? `<li class="muted">${esc(t(offline ? "search.offline" : "search.none"))}</li>` : "") +
       (items.some((x) => x.src === "osm") ? `<li class="muted tiny"><a href="${OSM_COPYRIGHT}" target="_blank" rel="noopener">${esc(t("pl.osmAttr"))}</a></li>` : "");

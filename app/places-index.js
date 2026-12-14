@@ -68,6 +68,8 @@ export function golfCore(sq) {
 export const golfQuery = (q) => GOLF_HINT.test(squash(q).replace(/[.]/g, ""));
 const tierOf = (s, nq, nm) => (s === nq ? 0 : s.startsWith(nq) ? 1 : nm && words(nm).some((w) => squash(w).startsWith(nq)) ? 2 : s.includes(nq) ? 3 : -1);
 /** 일치 단계: 0 같음 · 1 앞부분 · 2 단어 앞부분 · 3 포함 · -1 없음 */
+const ADMIN_KINDS = new Set(["ci"]);
+const ADMIN_TAIL = /(특별자치시|특별자치도|광역시|특별시|시|도)$/;
 export function matchTier(row, q) {
   const nq = squash(q);
   if (!nq) return -1;
@@ -77,7 +79,10 @@ export function matchTier(row, q) {
     if (!nm) continue;
     const s = squash(nm);
     let t = tierOf(s, nq, nm);
-    if (golf && qc) { const g = tierOf(golfCore(s), qc, null); if (g >= 0 && (t < 0 || g < t)) t = g; }
+    // 골프 꼬리말을 뗀 일치: 검색어에 골프 말이 없으면 「같음」까지는 아님(「제주」→ 제주시가 제주CC보다 위, 12-15)
+    if (golf && qc) { let g = tierOf(golfCore(s), qc, null); if (g === 0 && !golfQuery(q)) g = 1; if (g >= 0 && (t < 0 || g < t)) t = g; }
+    // 도시: 「부산」=「부산광역시」, 「제주」=「제주특별자치도」처럼 행정 꼬리말만 다르면 같은 이름(12-15)
+    if (t !== 0 && ADMIN_KINDS.has(row[4]) && s.replace(ADMIN_TAIL, "") === nq) t = 0;
     if (t >= 0 && (best < 0 || t < best)) best = t;
   }
   return best;

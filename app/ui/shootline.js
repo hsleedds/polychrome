@@ -197,7 +197,7 @@ export async function renderShootLine(root, ctx) {
     const r0 = upRange(samples, -0.8);
     // 표본 간격(5분) 만큼 앞뒤로 넓혀 뜨고 지는 순간을 포함
     const r = r0 ? [Math.max(t0, r0[0] - STEP_MIN * 60e3), Math.min(t1 - 60e3, r0[1] + STEP_MIN * 60e3)] : null;
-    day = { t0, t1, samples, range: r };
+    day = { t0, t1, samples, range: r, up: r0 }; // up = 실제로 떠 있는 첫·마지막 표본(재생 끝이 지평선 아래가 되지 않게, 12-15)
     range.disabled = !r; playBtn.disabled = !r;
     if (r) { range.min = String(Math.round((r[0] - t0) / 60e3)); range.max = String(Math.round((r[1] - t0) / 60e3)); }
     const now = Date.now(), isToday = P.date === dateToLocal(new Date(), tz).slice(0, 10);
@@ -448,7 +448,8 @@ export async function renderShootLine(root, ctx) {
   }
   function play() {
     if (!day?.range) return;
-    const [a, b] = day.range;
+    // 재생은 실제로 떠 있는 구간 안에서만 — 넓힌 막대 끝(지고 난 뒤)에서 멈추면 「지평선 아래」로 끝났음(12-15 가상 시험)
+    const [a, b] = day.up || day.range;
     if (tMs == null || tMs >= b) tMs = a;
     playing = true;
     playBtn.innerHTML = `<span aria-hidden="true">❚❚</span>`; playBtn.setAttribute("aria-label", t("sil.pause"));
