@@ -38,8 +38,10 @@ fi
 rm -f "$TMP_ENC"
 
 if [ -s "$OUT" ]; then
+  KIND="캐시의 옛 도장 보존"
   echo "캐시에 있던 옛 도장을 고정합니다(지금 깔린 앱과 같은 도장)."
 else
+  KIND="새 도장(캐시에 옛 도장 없음)"
   echo "캐시에 옛 도장이 없어 새 도장을 만듭니다(지금 깔린 앱은 한 번 지우고 깔아야 함)."
   keytool -genkeypair -keystore "$OUT" -alias raincatch -keyalg RSA -keysize 2048 \
     -validity 10000 -storepass "$STOREPASS" -keypass "$STOREPASS" -dname "CN=RainCatch Test"
@@ -54,7 +56,7 @@ cmp -s "$OUT" "$CHECK" || { echo "::error::암호화 확인 실패"; rm -f "$CHE
 rm -f "$CHECK"
 
 gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$ENC_PATH" \
-  -f message="서명 도장(암호화) 고정 저장 [skip ci]" \
+  -f message="서명 도장(암호화) 고정 저장: $KIND · $(fingerprint "$OUT") [skip ci]" \
   -f branch=main \
   -f content="$(base64 -w0 "$ENC_FILE")" > /dev/null
 rm -f "$ENC_FILE"
