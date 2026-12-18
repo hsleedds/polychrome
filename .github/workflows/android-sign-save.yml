@@ -1,0 +1,39 @@
+# RainCatch 시험판 서명 도장만 고정 저장(APK는 만들지 않음) — HS 12-18 「도장 고정」
+# 캐시에 남은 옛 열쇠가 7일 안 쓰면 사라지기 전에, 암호화해 main 에 올려 두는 용도.
+# 실행: sign-save 가지로 아무 커밋이나 올림(git push -f origin HEAD:sign-save) 또는 Run workflow.
+name: android-sign-save
+
+on:
+  push:
+    branches: [sign-save]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: 옛 서명 열쇠 캐시 되살리기
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/rc-test.jks
+          key: raincatch-test-keystore-v1
+
+      - name: 도장 고정 저장
+        env:
+          RC_SIGN_PASS: ${{ secrets.RC_SIGN_PASS }}
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/sign/prepare.sh "$HOME/rc-test.jks"
+
+      - name: 열쇠 파일 지우기
+        if: always()
+        run: rm -f ~/rc-test.jks

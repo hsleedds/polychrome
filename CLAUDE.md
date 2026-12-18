@@ -1,7 +1,7 @@
 # RainCatch 핸드오프 (저장소 hsleedds/polychrome)
 
 > 작업 시작 전에 이 파일을 먼저 읽고, 작업이 끝나거나 중요한 결정을 내리면 갱신한다. 1~2쪽 이내.
-> 마지막 갱신: 2026-12-15 (지역 추가에도 장소 색인 검색 — 골프장·산·명소, APK)
+> 마지막 갱신: 2026-12-18 (시험판 서명 도장 고정 — 암호화 파일 + 비밀값) · 이전 2026-12-15 (지역 추가에도 장소 색인 검색 — 골프장·산·명소, APK)
 
 ## 현재 상태
 - **공개(12-09 HS 「올려」)**: 신고 수리(제2144호, 12-08) → 잠금 블록 삭제, 「내 위치」 모두에게(`gps_public` 기본 켬 + 서버 깃발 켬). **첫 화면 = 지금 위치 날씨**(B 첫 장·A 큰 카드, 위치를 못 받으면 대표 도시). 서버로 가는 좌표 5 km 뭉개기는 그대로. 위치정보 이용약관·동의 화면은 아직 없음(HS 결정 필요). APK는 HS가 말하면 다시. 옛 잠금 코드는 가지 `backup-before-lock-20261207`·커밋 3663d42 이력에.
@@ -73,7 +73,7 @@
 - **시험판 오류 기록**: 화면 오류·Promise 오류 → 이 기기 localStorage(`rc.errlog.v1`, 최근 20개, `app/errlog.js`), 안드로이드 앱이 죽으면 `files/crash.txt` → 다음 실행 때 같은 기록으로 옮김. 어디로도 보내지 않음. 설정 → 「최근 오류」(기록이 있거나 관리자일 때) 복사·지우기 → HS가 작업 창에 붙여 넣음.
 
 ## 실행·시험·배포
-- **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). **APK는 HS가 만들라고 할 때만(HS 12-07)** — 커밋을 `apk-build` 가지로 올리면(`git push -f origin HEAD:apk-build`) GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름은 휴대폰 언어 따라 「RainCatch 시험판」/「RainCatch Test」(`res/values*/strings.xml`), 적응형 아이콘(바탕 #01051A + 로고), id `net.raincatch.app.test`). 서명 열쇠는 Actions 캐시에만(7일 안 쓰면 사라짐 → 그때는 지우고 다시 설치). targetSdk 34(출시 때 35 + 화면 가장자리 확인).
+- **안드로이드 시험판(12-06)**: `android/`(WebView 껍데기, 웹앱을 앱 안에 넣어 `https://appassets.androidplatform.net/`로 엶, 바깥 링크는 휴대폰 브라우저). **APK는 HS가 만들라고 할 때만(HS 12-07)** — 커밋을 `apk-build` 가지로 올리면(`git push -f origin HEAD:apk-build`) GitHub Actions `android-test`가 APK를 만들어 시험판 릴리스 `android-test`에 올림(`RainCatch-test.apk`, 앱 이름은 휴대폰 언어 따라 「RainCatch 시험판」/「RainCatch Test」(`res/values*/strings.xml`), 적응형 아이콘(바탕 #01051A + 로고), id `net.raincatch.app.test`). 서명 도장 고정(HS 12-18 「도장 고정」): 공개 저장소라 열쇠는 저장소 비밀값 `RC_SIGN_PASS`(HS가 넣음, 비밀번호 관리 앱에 따로 보관)로 암호화한 `android/signing/raincatch-test.jks.enc`만 main에 둠 → 빌드마다 풀어서 같은 도장. 처음 한 번은 Actions 캐시에 남은 옛 열쇠(12-14 빌드)를 암호화해 올림(`tools/sign/prepare.sh`, APK 없이 도장만 저장 = `sign-save` 가지 push → `android-sign-save`). 비밀값이 없으면 빌드가 멈춤(임시 도장 안 만듦). 비밀번호를 잃으면 같은 도장을 못 만듦. targetSdk 34(출시 때 35 + 화면 가장자리 확인).
 - 시험: `node test/run.mjs`(전부 통과해야 커밋) · 장소 색인 스크립트 `python3 tools/places/test_build.py`. 번역 검사: `python3 tools/check-i18n.py ja zh es fr`. golfwx: `node tools/build-golfwx.mjs --check`. 공용 파일: `node tools/sync-shared.mjs`(테스트가 복사본 일치 확인).
 - 미리보기: `https://raw.githack.com/hsleedds/polychrome/<커밋>/index.html`(손님에게 안 보이는 시험판).
 - 배포: **HS가 시험판을 써 보고 「올려」라고 할 때만**(허브 규칙 12-05 09:22). 배포 전 시험판 링크 + 확인할 것 3~7줄을 먼저 드림.
